@@ -11,6 +11,13 @@ export const KEY_TRANSITION_WEIGHT = 2;
 /** Scores are divided by this before they become probabilities. Smaller values make the estimate firmer. */
 export const EMISSION_TEMPERATURE = 0.05;
 
+/** Overrides of the three constants above, for measuring other values. Left out, the constants are used. */
+export interface DecodeOptions {
+  stay?: number;
+  keyWeight?: number;
+  temperature?: number;
+}
+
 const NATURAL = new Map<string, number>([
   ["C", 0],
   ["D", 2],
@@ -47,22 +54,25 @@ export function diatonicStates(key: string | null | undefined, states: readonly 
  * The most likely chord state for every span, given each span's template scores. `scores[t][s]` is the score of state `s` at span `t`.
  * `diatonic[s]` says whether a state belongs to the key. Returns the state of each span, and how sure the emissions were of that state.
  */
-export function decodeChords(scores: readonly Float64Array[], diatonic: readonly boolean[]): { path: number[]; posterior: number[] } {
+export function decodeChords(scores: readonly Float64Array[], diatonic: readonly boolean[], options: DecodeOptions = {}): { path: number[]; posterior: number[] } {
+  const stay = options.stay ?? STAY_PROBABILITY;
+  const keyWeight = options.keyWeight ?? KEY_TRANSITION_WEIGHT;
+  const temperature = options.temperature ?? EMISSION_TEMPERATURE;
   const frames = scores.length;
   const states = CHORD_STATES.length;
   if (!frames) return { path: [], posterior: [] };
   // Emission log-probabilities: each span's scores, softmaxed at the temperature.
   const logEmission = scores.map((row) => {
-    const scaled = Array.from(row, (v) => v / EMISSION_TEMPERATURE);
+    const scaled = Array.from(row, (v) => v / temperature);
     const top = Math.max(...scaled);
     const normaliser = top + Math.log(scaled.reduce((sum, v) => sum + Math.exp(v - top), 0));
     return scaled.map((v) => v - normaliser);
   });
   // A change into state s is spread over the states, with the diatonic ones weighted up.
-  const weight = diatonic.map((d) => (d ? KEY_TRANSITION_WEIGHT : 1));
+  const weight = diatonic.map((d) => (d ? keyWeight : 1));
   const totalWeight = weight.reduce((a, b) => a + b, 0);
-  const logChange = weight.map((w) => Math.log(((1 - STAY_PROBABILITY) * w) / totalWeight));
-  const logStay = Math.log(STAY_PROBABILITY);
+  const logChange = weight.map((w) => Math.log(((1 - stay) * w) / totalWeight));
+  const logStay = Math.log(stay);
 
   let delta = Float64Array.from(logEmission[0]);
   const back: Int32Array[] = [];

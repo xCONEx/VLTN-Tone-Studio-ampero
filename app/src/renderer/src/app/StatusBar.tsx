@@ -2,6 +2,9 @@ import { Fragment } from "react";
 import { Kbd } from "@/components/ui/kbd";
 import { cn } from "@/lib/utils";
 import { useDevice, usePedalName } from "@/state/device";
+import { useShallow } from "zustand/react/shallow";
+import { useAmpero } from "@/state/ampero";
+import { usePedalMode } from "@/state/pedal-mode";
 import { useNav } from "@/state/nav";
 import { useUi, type StatusHint, type StatusMessage } from "@/state/ui";
 import { host } from "@/host";
@@ -34,18 +37,33 @@ export function StatusBar() {
   const hadPreset = useDevice((s) => s.preset !== null);
   const screen = useNav((s) => s.screen);
   const override = useUi((s) => s.message);
-  const hints = useUi((s) => s.hints) ?? DEFAULT_HINTS[screen] ?? DEFAULT_HINTS.other;
+  const screenHints = useUi((s) => s.hints);
   const error = useDevice((s) => s.error);
   const features = useDevice((s) => s.features);
   const device = useDevice((s) => s.device);
   const pedal = usePedalName();
   // While connecting: the pedal on the port being opened, not the remembered one
   const connecting = useDevice((s) => (s.status === "connecting" ? pedalName(attachedDevice(s)) : null));
-  const live = status === "connected";
+  // Only what the bar writes: the whole store changes on every knob step and every read.
+  const ampero = useAmpero(useShallow((s) => ({ status: s.status, edited: s.edited, error: s.error, port: s.port })));
+  const onAmpero = usePedalMode((m) => m.mode) === "ampero";
+  // The screens' default hints are the Valeton editor's keys
+  const hints = screenHints ?? (onAmpero ? DEFAULT_HINTS.other : (DEFAULT_HINTS[screen] ?? DEFAULT_HINTS.other));
+  const live = onAmpero ? ampero.status === "ready" : status === "connected";
   const errorView = status === "error" && error ? connectionView({ status, error, mode, hostStatus: null, platform: host.platform, device, portName }) : null;
+
+  const amperoMessage: StatusMessage =
+    ampero.status === "ready"
+      ? { led: ampero.edited ? "warn" : "on", text: ampero.edited ? "Live edits on the Ampero II Stomp, not saved yet" : "Live: Ampero II Stomp connected. Nothing is saved until you press Save" }
+      : ampero.status === "error"
+        ? { led: "fault", text: ampero.error ?? "Ampero II Stomp error" }
+        : ampero.status === "connecting" || ampero.status === "reading"
+          ? { led: "warn", text: "Connecting to the Ampero II Stomp…" }
+          : { led: "off", text: "Not connected: press Connect to read the Ampero II Stomp" };
 
   const message: StatusMessage =
     override ??
+    (onAmpero ? amperoMessage : null) ??
     (busy
       ? { led: "warn", text: `${busy.label}…` }
       : live
@@ -67,7 +85,7 @@ export function StatusBar() {
       {live && (
         <>
           <span className="h-3 w-px shrink-0 bg-seam-strong" aria-hidden />
-          <span className="shrink-0">{mode === "mock" ? `Simulated ${pedal}` : portName}</span>
+          <span className="shrink-0">{onAmpero ? ampero.port : mode === "mock" ? `Simulated ${pedal}` : portName}</span>
         </>
       )}
       <span className="flex-1" />

@@ -138,6 +138,9 @@ async function install(): Promise<void> {
   setImmediate(() => u.quitAndInstall(true, true));
 }
 
+/** Off in this fork (see registerUpdateIpc). */
+const AUTOMATIC_CHECKS = false;
+
 async function scheduledCheck(): Promise<void> {
   if (!(await loadSettings()).checkForUpdates) return;
   await check();
@@ -150,8 +153,9 @@ export function registerUpdateIpc(windowGetter: () => BrowserWindow | null): voi
   handle("update:check", () => check());
   handle("update:download", () => download());
   handle("update:install", () => install());
-  // Development runs only check when asked (Settings, Help menu).
-  if (!app.isPackaged) return;
+  // Development runs only check when asked (Settings, Help menu). So does this fork: its update feed is the original project's, which has
+  // no Ampero support, so an automatic check could offer to replace this app with that one.
+  if (!app.isPackaged || !AUTOMATIC_CHECKS) return;
   setTimeout(() => void scheduledCheck(), FIRST_CHECK_DELAY_MS);
   setInterval(() => void scheduledCheck(), CHECK_EVERY_MS);
 }

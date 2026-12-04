@@ -1,0 +1,2 @@
+export function decompress(src: Uint8Array): Uint8Array;
+export function compress(data: Uint8Array): Uint8Array;

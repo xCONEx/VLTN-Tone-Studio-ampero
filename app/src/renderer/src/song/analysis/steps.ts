@@ -177,7 +177,7 @@ export function chordsStep(gridOf: () => BeatGrid | null = () => null, onGrid?: 
       // The key runs after the chords, so the key prior is normally the harmony's own estimate. A run that resumes with a key already found
       // passes it on here instead.
       const grid = gridOf();
-      const input: ChordsInput = { harmony: audio.harmony.audio, bass: audio.bass, beats: grid?.beats ?? null, key: soFar.key?.estimate.name ?? null };
+      const input: ChordsInput = { harmony: audio.harmony.audio, bass: audio.bass, beats: grid?.beats ?? null, key: soFar.key?.estimate.name ?? null, simplify: true };
       const { chords } = await runWorker<{ chords: Chord[] }>(
         () => new Worker(new URL("../performance/chords-worker.ts", import.meta.url), { type: "module" }),
         input,

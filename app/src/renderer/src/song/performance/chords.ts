@@ -1,3 +1,4 @@
+import { nameInKey } from "../analysis/chord-simplify";
 import { chromaFrames, type ChromaSpan } from "../analysis/chroma";
 import { CHORD_STATES, chordNameOf, chordScores } from "../analysis/chord-templates";
 import { decodeChords, diatonicStates } from "../analysis/chord-hmm";
@@ -20,6 +21,8 @@ export interface ChordsInput {
   bass: PcmAudio | null;
   beats: number[] | null;
   key?: string | null;
+  /** Name each chord as a plain triad of the key (D, A, Bm, G/B): see chord-simplify.ts. The notes the band plays do not change. */
+  simplify?: boolean;
 }
 
 /** Without a beat grid, the chords are read on a fixed hop of this many seconds. */
@@ -55,7 +58,7 @@ export function detectChords(input: ChordsInput): Chord[] {
   const scores = spans.map((_, i) => chordScores(treble[i], bass ? bass[i] : null));
   const key = input.key ?? estimatedKey(treble);
   const { path, posterior } = decodeChords(scores, diatonicStates(key));
-  return runsOf(spans, path, posterior, bass);
+  return runsOf(spans, path, posterior, bass, input.simplify ? key : undefined, treble);
 }
 
 /** The key the song's harmony points to, when the estimate is strong. Null otherwise, so the key prior is left out. */
@@ -67,7 +70,7 @@ function estimatedKey(treble: readonly Float32Array[]): string | null {
 }
 
 /** Merges the spans that share a state into chords. A chord is timed at its first span, and its confidence is the mean of its spans. */
-function runsOf(spans: readonly ChromaSpan[], path: readonly number[], posterior: readonly number[], bass: readonly Float32Array[] | null): Chord[] {
+function runsOf(spans: readonly ChromaSpan[], path: readonly number[], posterior: readonly number[], bass: readonly Float32Array[] | null, simplifyIn?: string | null, treble?: readonly Float32Array[]): Chord[] {
   const chords: Chord[] = [];
   for (let start = 0; start < path.length; ) {
     let end = start;
@@ -79,8 +82,13 @@ function runsOf(spans: readonly ChromaSpan[], path: readonly number[], posterior
       meanBass = new Float64Array(12);
       for (let t = start; t <= end; t++) for (let i = 0; i < 12; i++) meanBass[i] += bass[t][i] / run;
     }
+    let meanTreble: Float64Array | null = null;
+    if (treble && simplifyIn !== undefined) {
+      meanTreble = new Float64Array(12);
+      for (let t = start; t <= end; t++) for (let i = 0; i < 12; i++) meanTreble[i] += treble[t][i] / run;
+    }
     const confidence = posterior.slice(start, end + 1).reduce((a, b) => a + b, 0) / run;
-    chords.push({ time: spans[start].start, name: chordNameOf(CHORD_STATES[path[start]], meanBass), confidence });
+    chords.push({ time: spans[start].start, name: simplifyIn !== undefined && meanTreble ? nameInKey(CHORD_STATES[path[start]], simplifyIn, meanTreble, meanBass) : chordNameOf(CHORD_STATES[path[start]], meanBass), confidence });
     start = end + 1;
   }
   return chords;

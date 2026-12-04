@@ -1,6 +1,8 @@
 import { useEffect } from "react";
 import type { MenuCommand } from "@shared/ipc";
 import { host } from "@/host";
+import { useAmpero } from "@/state/ampero";
+import { usePedalMode } from "@/state/pedal-mode";
 import { useDevice } from "@/state/device";
 import { attachedDevice, pedalName } from "@/state/device-model";
 import { useNav } from "@/state/nav";
@@ -12,6 +14,10 @@ import { checkForUpdates } from "./updates";
 
 /** Reconnect to the pedal in the current mode (simulated stays simulated, same model). */
 export async function reconnect(): Promise<void> {
+  if (usePedalMode.getState().mode === "ampero") {
+    await useAmpero.getState().connect();
+    return;
+  }
   const d = useDevice.getState();
   try {
     await d.connect(d.mode);
@@ -99,7 +105,11 @@ function onKeyDown(e: KeyboardEvent): void {
     else if (e.key === "F2" && useNav.getState().screen === "rig") rename = true;
   }
 
-  if (step) {
+  if (step && usePedalMode.getState().mode === "ampero") {
+    if (useAmpero.getState().current === null) return;
+    e.preventDefault();
+    void useAmpero.getState().step(step);
+  } else if (step) {
     const slot = useDevice.getState().slot;
     if (slot === null) return;
     e.preventDefault();

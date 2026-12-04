@@ -49,6 +49,9 @@ const readText = (path: string) => readFile(path, "utf8").then((s) => s.trim(), 
 
 // ------------------------------------------------------------------------------------------------ Linux
 
+/** Hotone Ampero units share Valeton's USB vendor id but are not Valeton pedals: the Ampero screen drives them, so the scans skip them. */
+const isAmpero = (name: string | null | undefined) => /ampero/i.test(name ?? "");
+
 /** /sys/bus/usb/devices: Valeton devices, their config-1 interfaces, and the driver bound to the pedal's MIDI interface. */
 async function linuxUsb(): Promise<UsbScan> {
   const root = "/sys/bus/usb/devices";
@@ -60,7 +63,9 @@ async function linuxUsb(): Promise<UsbScan> {
     const vendor = await readText(join(root, entry, "idVendor"));
     if (!vendor || parseInt(vendor, 16) !== VALETON_VID) continue;
     const productId = parseInt((await readText(join(root, entry, "idProduct"))) ?? "0", 16);
-    usb.push({ vendorId: VALETON_VID, productId, product: await readText(join(root, entry, "product")) });
+    const product = await readText(join(root, entry, "product"));
+    if (isAmpero(product)) continue;
+    usb.push({ vendorId: VALETON_VID, productId, product });
     for (const name of entries.filter((e) => e.startsWith(`${entry}:1.`))) {
       const dir = join(root, name);
       const [num, cls, sub] = await Promise.all(["bInterfaceNumber", "bInterfaceClass", "bInterfaceSubClass"].map((f) => readText(join(dir, f))));
@@ -117,6 +122,7 @@ export function parseWindowsPnp(stdout: string): { usb: UsbDeviceInfo[]; driver:
     if (!m) continue;
     const productId = parseInt(m[2], 16);
     // Prefer the composite parent row for the name; children (MI_xx) still prove the device is present.
+    if (isAmpero(row.Name)) continue;
     if (!m[3]) {
       usb.set(productId, { vendorId: VALETON_VID, productId, product: row.Name ?? null });
       continue;
@@ -154,6 +160,7 @@ async function macUsb(): Promise<UsbScan> {
     if (!vendor || Number(vendor[1]) !== VALETON_VID) continue;
     const product = /"idProduct" = (\d+)/.exec(block);
     const name = /"USB Product Name" = "([^"]*)"/.exec(block);
+    if (isAmpero(name?.[1])) continue;
     usb.push({ vendorId: VALETON_VID, productId: Number(product?.[1] ?? 0), product: name?.[1] ?? null });
   }
   // CoreMIDI drives class-compliant MIDI without a vendor driver.

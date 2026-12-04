@@ -2,6 +2,7 @@
 // little, the whole pass runs again on the CPU. The worker supplies the pipeline; this module has no browser or model code,
 // so the retry rules are tested with a fake pipeline.
 
+import { detectLanguage, dominantLanguage } from "./language-detect";
 import { windowWords } from "./lyrics";
 import type { TimedWord } from "./lyrics-align";
 import { fallbackRuntime, runtimeFor, type LyricsRuntime } from "./lyrics-options";
@@ -13,7 +14,8 @@ const SAMPLE_RATE = 16000;
 
 /** A loaded transcriber. `run` takes one window's audio (16 kHz mono) and returns the transformers.js result. */
 export interface Recogniser {
-  run(piece: Float32Array): Promise<{ chunks?: Chunks }>;
+  /** `language` (a Whisper language name) overrides the one the recogniser was set up with, for a window read again. */
+  run(piece: Float32Array, language?: string): Promise<{ chunks?: Chunks }>;
   dispose(): Promise<void>;
 }
 
@@ -24,6 +26,8 @@ export interface WindowInput {
   pieces: Float32Array[];
   starts: number[];
   spans: Region[];
+  /** "auto" (or absent) lets each window guess; the passes then settle on the song's language. A name forces it. */
+  language?: string;
 }
 
 export interface Pass {
@@ -34,6 +38,10 @@ export interface Pass {
   rawWords: number;
   /** The preferred pass heard too little, so this pass is the CPU run that followed it. */
   retried: boolean;
+  /** Windows read again because their text was in another language than the song's. */
+  languageFixes?: number;
+  /** The language the song settled on when it was left to guess, else null. */
+  language?: string | null;
 }
 
 /** What the main thread needs to explain an empty result. */
@@ -71,20 +79,46 @@ export function heardEnough(words: number, seconds: number): boolean {
   return words * SECONDS_PER_WORD >= seconds;
 }
 
+/** The text of a window's kept words. */
+const textOf = (words: readonly TimedWord[]) => words.map((w) => w.text).join(" ");
+
 /** One pass over every window on one runtime. The recogniser is disposed on the way out. */
 export async function runPass(load: LoadRecogniser, runtime: LyricsRuntime, input: WindowInput, onPiece: (index: number) => void): Promise<Pass> {
   const recogniser = await load(runtime);
   try {
-    const words: TimedWord[] = [];
+    const forced = input.language && input.language !== "auto" ? input.language : undefined;
+    const perWindow: TimedWord[][] = [];
     let rawWords = 0;
+    const read = async (i: number, language?: string) => {
+      const chunks = (await recogniser.run(input.pieces[i], language)).chunks ?? [];
+      // Times from a window are relative to it; windowWords moves them to song time and keeps the words it owns.
+      return { raw: chunks.length, words: windowWords(chunks, input.pieces[i].length / SAMPLE_RATE, input.starts[i], input.spans[i]) };
+    };
     for (let i = 0; i < input.pieces.length; i++) {
       onPiece(i);
-      const chunks = (await recogniser.run(input.pieces[i])).chunks ?? [];
-      rawWords += chunks.length;
-      // Times from a window are relative to it; windowWords moves them to song time and keeps the words it owns.
-      words.push(...windowWords(chunks, input.pieces[i].length / SAMPLE_RATE, input.starts[i], input.spans[i]));
+      const { raw, words } = await read(i, forced);
+      rawWords += raw;
+      perWindow.push(words);
     }
-    return { runtime, words, rawWords, retried: false };
+    let languageFixes = 0;
+    let language: string | null = null;
+    if (!forced && input.pieces.length > 1) {
+      // Each window guessed alone. Settle on the language most of the singing is in, and read the windows that disagree again.
+      const guesses = perWindow.map((words) => detectLanguage(textOf(words)));
+      const dominant = dominantLanguage(guesses);
+      if (dominant) {
+        language = dominant;
+        for (let i = 0; i < perWindow.length; i++) {
+          if (!guesses[i].language || guesses[i].language === dominant) continue;
+          const again = await read(i, dominant);
+          if (again.words.length > 0) {
+            perWindow[i] = again.words;
+            languageFixes++;
+          }
+        }
+      }
+    }
+    return { runtime, words: perWindow.flat(), rawWords, retried: false, languageFixes, language };
   } finally {
     await recogniser.dispose();
   }

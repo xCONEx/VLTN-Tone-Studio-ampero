@@ -327,9 +327,21 @@ app.whenReady().then(async () => {
   });
   buildMenu(getWindow);
   await openWindow();
+  warnIfTranslated();
 
   app.on("activate", reopenWindow);
 });
+
+/** The Intel build on an Apple Silicon Mac runs through Rosetta and is far slower. Say so, since nothing else would show why. */
+function warnIfTranslated(): void {
+  const parent = getWindow();
+  if (!parent || !app.runningUnderARM64Translation) return;
+  void dialog.showMessageBox(parent, {
+    type: "warning",
+    message: "This is the Intel version of Tone Studio",
+    detail: "On this Mac it runs through translation and is much slower. Quit, then install the version whose file name ends in arm64.dmg.",
+  });
+}
 
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();

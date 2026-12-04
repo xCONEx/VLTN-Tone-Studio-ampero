@@ -4,3 +4,12 @@ backups/
 skills-lock.json
 docs/.omc/
 .omc/
+
+# Hotone data made from the installed editor (scripts/ampero-catalog-from-editor.mjs)
+app/src/renderer/public/ampero-icons/
+app/src/renderer/src/ampero/data/
+ampero-backup-stomp2/
+
+# Installers carry Hotone material; macOS metadata files from the external drive
+instaladores-ampero/
+._*

@@ -23,10 +23,11 @@ export const METER_CERTAIN = 0.6;
  * Bump when an analysis improves, so songs analysed earlier are analysed again the next time they open. Version 2 adds sections: a saved
  * song of version 1 is analysed once more, which fills in its sections. Version 3 reads the chords from the harmony and the bass with
  * harmonic templates, decoded over the song, on the beats (spec 81). Version 4 reads the bass note of each beat from the bass stem (spec 86).
- * Version 5 reads it by harmonic summation on the stem's tuning, and stores the tuning with it.
+ * Version 5 reads it by harmonic summation on the stem's tuning, and stores the tuning with it. Version 6 names the chords as plain
+ * triads of the key (D, A, Bm, G/B) instead of Asus4, D5, Bm7: 52 to 76% exact names on a chart of the Rhema hymn.
  * What the performer set is kept (see `planWriteBack`).
  */
-export const ANALYSIS_VERSION = 5;
+export const ANALYSIS_VERSION = 6;
 
 /** The tempo the analysis found. `firstBeat` is the time of the first beat, in seconds, when the grid fits a straight line. */
 export interface TempoResult {
@@ -167,6 +168,11 @@ export function audioFingerprint(sampleRate: number, stems: Record<string, PcmAu
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
     .map(([name, audio]) => `${name}:${audio.channels[0]?.length ?? 0}`);
   return `${sampleRate}|${parts.join(",")}`;
+}
+
+/** The mix part of an audio id ("mix:15962553"): the same song gives the same one whatever stems it was analysed with. Empty if there is none. */
+export function mixOfAudioId(id: string): string {
+  return id.split("|")[1]?.split(",").find((part) => part.startsWith("mix:")) ?? "";
 }
 
 /**

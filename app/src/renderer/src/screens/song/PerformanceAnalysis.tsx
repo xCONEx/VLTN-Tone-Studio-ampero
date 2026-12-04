@@ -10,7 +10,7 @@ import { STEM_NAMES, type PcmAudio, type StemName, type Stems } from "@/song/typ
 import { LyricsTrack } from "./LyricsTrack";
 import { storedAnalysis } from "./use-song-analysis";
 import { readStoredBand } from "@/song/band/stored";
-import { isCurrent, type NamedAudio } from "@/song/analysis/song-analysis";
+import { isCurrent, mixOfAudioId, type NamedAudio } from "@/song/analysis/song-analysis";
 
 // The chart editor is loaded when this panel first renders it, so the CodeMirror code is kept out of the main bundle.
 import { HelpNote } from "@/components/ui/help-note";
@@ -64,13 +64,18 @@ export function useChordAnalysis(
   session: PerformanceSession,
   harmony: NamedAudio | null,
   bass: PcmAudio | null,
-  saved?: { songKey: string; audioId: string },
+  saved?: { songKey: string; audioId: string; revision?: number },
   estimate = true,
 ) {
   const [chords, setChords] = useState<Chord[]>([]),
     [analysing, setAnalysing] = useState(false);
   const songKey = saved?.songKey,
-    audioId = saved?.audioId;
+    audioId = saved?.audioId,
+    revision = saved?.revision;
+  // The song analysis finishes after this screen opened and writes its chords to the song's options. `revision` changes with every write, so
+  // the saved analysis is read again then; the effect below restarts only when what it saved for the chords differs.
+  const known = useMemo(() => (songKey !== undefined ? storedAnalysis(songKey).read() : null), [songKey, revision]);
+  const knownSignature = `${known?.audioId}|${known?.version}|${known?.chords?.source}|${known?.chords?.chords.length}`;
   // The effect follows the harmony's name and audio, not the object: a caller that builds a new object on each render must not restart it.
   const harmonyName = harmony?.name,
     harmonyAudio = harmony?.audio;
@@ -78,9 +83,14 @@ export function useChordAnalysis(
     setChords([]);
     setAnalysing(false);
     if (harmonyName === undefined || !harmonyAudio) return;
-    const known = songKey !== undefined && audioId !== undefined ? storedAnalysis(songKey).read() : null;
-    if (known && audioId !== undefined && isCurrent(known, audioId) && known.chords?.source === harmonyName) {
-      setChords(known.chords.chords);
+    // Without a live estimate to offer (a song split only in part: it plays from the mix, and its analysis was made with the part's stems, so
+    // its audio id differs), the chords the analysis saved for this very mix still show, rather than nothing.
+    const usable =
+      known?.chords &&
+      audioId !== undefined &&
+      ((isCurrent(known, audioId) && (known.chords.source === harmonyName || !estimate)) || (!estimate && mixOfAudioId(known.audioId) !== "" && mixOfAudioId(known.audioId) === mixOfAudioId(audioId)));
+    if (known && usable) {
+      setChords(known.chords!.chords);
       return;
     }
     if (!estimate) return;
@@ -103,7 +113,7 @@ export function useChordAnalysis(
     // The key the analysis found for the song sets the key prior, as the song analysis does.
     worker.postMessage({ harmony: harmonyAudio, bass, beats, key: known?.key?.estimate.name ?? null });
     return () => worker.terminate();
-  }, [session, harmonyName, harmonyAudio, bass, songKey, audioId, estimate]);
+  }, [session, harmonyName, harmonyAudio, bass, songKey, audioId, estimate, knownSignature]);
   return { chords, analysing };
 }
 

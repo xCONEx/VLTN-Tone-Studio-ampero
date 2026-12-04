@@ -55,3 +55,33 @@ it("never throws for a malformed or half-typed import, so the reader stays up du
   const broken = ["{midi:pc", "# \n{soc\n[C", "[00:01] {midi:$NOPE}", "{midi@load:}", "[99:99] # x", "\u0000", "// only a comment"];
   for (const chart of broken) expect(() => performanceLines(chart, "[00:02] words", [{ time: 1, name: "C", confidence: 1 }])).not.toThrow();
 });
+
+describe("chords with no lyrics", () => {
+  const changes = [0, 2.4, 4.8, 7.2, 9.6, 12, 14.4, 16.8, 19.2, 21.6].map((time, i) => ({ time, confidence: 1, name: ["D", "C", "G/B", "C", "D", "Bm", "A", "D", "C", "G"][i] }));
+  const layout = { sections: [{ name: "Verse", start: 0, end: 12 }, { name: "Chorus", start: 12, end: 24 }], barSeconds: 2.4 };
+
+  it("breaks the chords into a title per section and a line per four bars", () => {
+    const lines = performanceLines("", "", changes, [], layout);
+    expect(lines.map((l) => l.text)).toEqual(["# Verse", "", "", "# Chorus", "", ""]);
+    expect(lines[1].chords.map((c) => c.name)).toEqual(["D", "C", "G/B", "C"]);
+    expect(lines[2].chords.map((c) => c.name)).toEqual(["D"]);
+  });
+
+  it("never puts a carried chord on a title", () => {
+    const lines = performanceLines("", "", changes, [], layout);
+    expect(lines.filter((l) => l.heading).every((l) => l.chords.length === 0)).toBe(true);
+  });
+
+  it("carries a held chord onto a line that starts in the middle of it", () => {
+    const held = [{ time: 0, confidence: 1, name: "D" }, { time: 12, confidence: 1, name: "A" }];
+    const lines = performanceLines("", "", held, [], { sections: [], barSeconds: 2.4 });
+    expect(lines.length).toBeGreaterThan(1);
+    expect(lines[1].chords[0]?.name).toBe("D");
+  });
+
+  it("keeps one line when no layout is given, as before", () => {
+    const lines = performanceLines("", "", changes);
+    expect(lines).toHaveLength(1);
+    expect(lines[0].chords).toHaveLength(10);
+  });
+});

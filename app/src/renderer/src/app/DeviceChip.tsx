@@ -4,6 +4,8 @@ import { host } from "@/host";
 import { connectionView } from "@/screens/device/guidance";
 import { useDevice, useProfile } from "@/state/device";
 import { attachedDevice, pedalName } from "@/state/device-model";
+import { useAmpero } from "@/state/ampero";
+import { usePedalMode } from "@/state/pedal-mode";
 import { useNav } from "@/state/nav";
 
 const LED = { on: "bg-led-on", off: "bg-led-off", warn: "bg-led-warn", fault: "bg-led-fault" } as const;
@@ -24,8 +26,21 @@ export function DeviceChip() {
   const { slotCount } = useProfile();
   const chipName = attached ? pedal : "Pedal";
   const go = useNav((s) => s.go);
+  const onAmpero = usePedalMode((m) => m.mode) === "ampero";
+  const ampero = useAmpero((s) => s.status);
   const view = connectionView({ status, error, mode, hostStatus, platform: host.platform, disconnectReason, lastConnectedAt, device, portName });
   const detail = status === "connected" ? (mode === "mock" ? `Simulated ${pedal} with ${slotCount} preset slots` : `MIDI port ${portName}`) : `${view.state}: ${view.detail}`;
+  if (onAmpero) {
+    const ready = ampero === "ready";
+    const busy = ampero === "connecting" || ampero === "reading";
+    return (
+      <button type="button" onClick={() => go("device")} aria-label={`Ampero II Stomp: ${ready ? "connected" : "not connected"}`} className="no-drag glass-float flex h-8 shrink-0 items-center gap-2 whitespace-nowrap rounded-pill px-3 text-xs text-silkscreen-2 shadow-[var(--glass-shine),0_0_0_1px_var(--glass-edge),0_4px_16px_rgb(0_0_0/0.3)]">
+        <span className={cn("size-[7px] shrink-0 rounded-full", ready ? LED.on : LED.off)} aria-hidden />
+        <b className="font-semibold text-silkscreen">Ampero II Stomp</b>
+        <span className="text-silkscreen-3">{ready ? "Connected" : busy ? "Connecting…" : "Not connected"}</span>
+      </button>
+    );
+  }
   return (
     <Tooltip>
       <TooltipTrigger asChild>

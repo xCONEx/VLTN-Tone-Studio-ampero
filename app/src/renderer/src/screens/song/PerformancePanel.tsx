@@ -248,7 +248,7 @@ function PerformanceView({ stage, setStage, shown }: { stage: boolean; setStage:
   const bass = useMemo(() => bassOf(stems), [stems]);
   // The song's MIDI file is saved with its options, so it is read back here when the song is shown.
   const [midiFile, setMidiFile] = useState<MidiFileOption | null>(() => midiFileFromOptions(options));
-  useSongSettingsRevision(key);
+  const settingsRevision = useSongSettingsRevision(key);
   const cueOptions = readOptions<Record<string, unknown>>(key, {});
   const preparationDefaults = usePreparationDefaults((s) => s.settings);
   const beforeSong = useMemo(() => preparationSettings(cueOptions.preparation, preparationDefaults), [JSON.stringify(cueOptions.preparation), preparationDefaults]);
@@ -325,7 +325,7 @@ function PerformanceView({ stage, setStage, shown }: { stage: boolean; setStage:
     () => (source ? songAudioId(source.audio, stems, generatedTrackKeysIn(readOptions<Record<string, unknown>>(key, {}))) : ""),
     [source, stems, tracks, key],
   );
-  const { chords, analysing } = useChordAnalysis(session, harmony, bass, { songKey: key, audioId }, !!stems);
+  const { chords, analysing } = useChordAnalysis(session, harmony, bass, { songKey: key, audioId, revision: settingsRevision }, !!stems);
 
   useEffect(() => session.loadSong(source, stems), [session, source, stems]);
   useEffect(() => {

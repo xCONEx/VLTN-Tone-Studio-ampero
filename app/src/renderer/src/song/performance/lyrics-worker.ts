@@ -35,14 +35,14 @@ self.onmessage = async (
         },
       });
       return {
-        run: async (piece) => {
+        run: async (piece, language) => {
           const output = await transcribe(piece, {
             return_timestamps: "word",
             chunk_length_s: 30,
             stride_length_s: 5,
             task: "transcribe",
             num_beams: findLyricsQuality(options.quality)?.beams ?? 1,
-            ...(options.language !== "auto" ? { language: options.language } : {}),
+            ...((language ?? options.language) !== "auto" ? { language: language ?? options.language } : {}),
           });
           return Array.isArray(output) ? output[0] : output;
         },
@@ -55,7 +55,7 @@ self.onmessage = async (
     const webgpu = await hasWebGpuAdapter(navigator.gpu);
     const preferred = preferredRuntime(webgpu, graphicsHeardNothing);
     if (webgpu && graphicsHeardNothing) self.postMessage({ status: SKIP_GRAPHICS_STATUS });
-    const pass = await transcribeAll(load, { pieces, starts, spans }, preferred, {
+    const pass = await transcribeAll(load, { pieces, starts, spans, language: options.language }, preferred, {
       onStatus: (status) => self.postMessage({ status }),
       onPiece: (i) => {
         const partStatus = `Transcribing vocals locally, part ${i + 1} of ${pieces.length}…`;

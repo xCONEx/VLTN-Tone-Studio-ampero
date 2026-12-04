@@ -3,6 +3,8 @@ import { cn } from "@/lib/utils";
 import { host } from "@/host";
 import { PresetSwitcher } from "./PresetSwitcher";
 import { DeviceChip } from "./DeviceChip";
+import { AmperoPresetSwitcher } from "./AmperoPresetSwitcher";
+import { usePedalMode } from "@/state/pedal-mode";
 import { SearchButton } from "./SearchButton";
 
 /**
@@ -13,6 +15,8 @@ import { SearchButton } from "./SearchButton";
 export function TitleBar({ className }: { className?: string }) {
   const native = host.kind === "electron";
   const mac = host.platform === "darwin";
+  const mode = usePedalMode((m) => m.mode);
+  const setMode = usePedalMode((m) => m.setMode);
   return (
     <header
       className={cn(
@@ -29,9 +33,12 @@ export function TitleBar({ className }: { className?: string }) {
         </span>
         <b className="text-[15px] font-semibold tracking-[-0.01em] max-[900px]:hidden">Tone Studio</b>
       </div>
-      <PresetSwitcher />
+      {mode === "ampero" ? <AmperoPresetSwitcher /> : <PresetSwitcher />}
       <span className="flex-1" />
       <div className="no-drag flex items-center gap-3">
+        <button type="button" onClick={() => setMode(mode === "ampero" ? "valeton" : "ampero")} title="Switch between Hotone Ampero and Valeton pedals" aria-label={`Pedal family: ${mode === "ampero" ? "Hotone Ampero" : "Valeton"}. Switch.`} className="glass-float h-8 rounded-pill px-3 text-xs text-silkscreen-2 hover:text-silkscreen">
+          {mode === "ampero" ? "Ampero" : "Valeton"} ⇄
+        </button>
         <SearchButton />
         <DeviceChip />
       </div>

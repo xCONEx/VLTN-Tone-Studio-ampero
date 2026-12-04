@@ -176,3 +176,51 @@ describe("cpuRetry in the diagnostic", () => {
     expect(diagnosticOf(heard, 2).cpuRetry).toBe(false);
   });
 });
+
+
+describe("runPass language settling", () => {
+  const PT = "tu és a razão da minha vida meu senhor eu não vou te deixar nunca mais".split(" ");
+  const ES = "tú eres la razón de mi vida mi señor yo no te voy a dejar nunca más".split(" ");
+  const chunksOf = (words: string[]): Chunk[] => words.map((w, i) => ({ text: ` ${w}`, timestamp: [1 + i * 0.5, 1.3 + i * 0.5] as [number, number] }));
+
+  /** A recogniser that "hears" Spanish in window 1 unless it is told Portuguese, as a model does when a window opens on humming. */
+  function guessing() {
+    const languages: (string | undefined)[] = [];
+    const load: LoadRecogniser = async () => ({
+      run: async (_piece, language) => {
+        languages.push(language);
+        // Calls 1 to 3 are the three windows; the fourth is window 1 read again.
+        const window = languages.length <= 3 ? languages.length - 1 : 1;
+        return { chunks: chunksOf(window === 1 && language !== "portuguese" ? ES : PT) };
+      },
+      dispose: async () => {},
+    });
+    return { load, languages };
+  }
+
+  const three: WindowInput = {
+    pieces: [new Float32Array(30 * RATE), new Float32Array(30 * RATE), new Float32Array(30 * RATE)],
+    starts: [0, 28, 56],
+    spans: [
+      { start: -Infinity, end: 29 },
+      { start: 29, end: 57 },
+      { start: 57, end: Infinity },
+    ],
+  };
+
+  it("reads a window again in the song's language when its text is in another", async () => {
+    const { load, languages } = guessing();
+    const pass = await runPass(load, WASM_RUNTIME, { ...three, language: "auto" }, () => {});
+    expect(languages).toEqual([undefined, undefined, undefined, "portuguese"]);
+    expect(pass.language).toBe("portuguese");
+    expect(pass.languageFixes).toBe(1);
+    expect(pass.words.map((w) => w.text).join(" ")).not.toContain("razón");
+  });
+
+  it("does not guess again when the language is chosen", async () => {
+    const { load, languages } = guessing();
+    const pass = await runPass(load, WASM_RUNTIME, { ...three, language: "portuguese" }, () => {});
+    expect(languages).toEqual(["portuguese", "portuguese", "portuguese"]);
+    expect(pass.languageFixes).toBe(0);
+  });
+});

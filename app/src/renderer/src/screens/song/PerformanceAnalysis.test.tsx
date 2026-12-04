@@ -65,6 +65,50 @@ describe("useChordAnalysis", () => {
     expect(constructed.count).toBe(0);
   });
 
+  it("shows the saved chords of another stem when no live estimate is offered (a song split only in part)", async () => {
+    vi.stubGlobal("Worker", CountingWorker);
+    const chords = [{ time: 0, name: "D", confidence: 0.9 }];
+    localStorage.setItem(
+      "analysis-test:options",
+      JSON.stringify({ analysis: { audioId: "id-1", version: ANALYSIS_VERSION, chords: { source: "guitar", chords } } }),
+    );
+    const { result } = renderHook(() => useChordAnalysis(session, { name: "mix", audio: stems.other! }, null, { songKey: "analysis-test", audioId: "id-1" }, false));
+    expect(result.current.chords).toEqual(chords);
+    expect(constructed.count).toBe(0);
+  });
+
+  it("shows the chords saved with a part's stems for the same mix, when the song has no whole-song stems", async () => {
+    vi.stubGlobal("Worker", CountingWorker);
+    const chords = [{ time: 0, name: "F#", confidence: 0.9 }];
+    localStorage.setItem(
+      "analysis-test:options",
+      JSON.stringify({ analysis: { audioId: "44100|bass:4921560,drums:4921560,mix:15962553", version: ANALYSIS_VERSION, chords: { source: "other", chords } } }),
+    );
+    const { result } = renderHook(() => useChordAnalysis(session, { name: "mix", audio: stems.other! }, null, { songKey: "analysis-test", audioId: "44100|mix:15962553" }, false));
+    expect(result.current.chords).toEqual(chords);
+    const other = renderHook(() => useChordAnalysis(session, { name: "mix", audio: stems.other! }, null, { songKey: "analysis-test", audioId: "44100|mix:999" }, false));
+    expect(other.result.current.chords).toEqual([]);
+    expect(constructed.count).toBe(0);
+  });
+
+  it("shows the chords the song analysis saves after the screen opened, once the song's settings change", async () => {
+    vi.stubGlobal("Worker", CountingWorker);
+    const chords = [{ time: 0, name: "C", confidence: 0.9 }];
+    const { result, rerender } = renderHook(
+      ({ revision }: { revision: number }) =>
+        useChordAnalysis(session, { name: "mix", audio: stems.other! }, null, { songKey: "analysis-test", audioId: "44100|mix:4131200", revision }, false),
+      { initialProps: { revision: 0 } },
+    );
+    expect(result.current.chords).toEqual([]);
+    localStorage.setItem(
+      "analysis-test:options",
+      JSON.stringify({ analysis: { audioId: "44100|mix:4131200", version: ANALYSIS_VERSION, chords: { source: "mix", chords } } }),
+    );
+    rerender({ revision: 1 });
+    expect(result.current.chords).toEqual(chords);
+    expect(constructed.count).toBe(0);
+  });
+
   it("analyses again when the saved chords are for another stem", async () => {
     vi.stubGlobal("Worker", CountingWorker);
     localStorage.setItem(

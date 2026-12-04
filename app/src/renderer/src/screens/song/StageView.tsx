@@ -6,7 +6,7 @@ import { useSong } from "@/song/store";
 import { useSongLibrary } from "@/song/library";
 import type { Chord } from "@/song/performance/chords";
 import { selectArmed, selectOutput, useSession, type PerformanceSession } from "@/song/performance/session";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useStagePower } from "./use-stage-power";
 import { BeatIndicator, EdgeFlash, type BeatGrid } from "./BeatIndicator";
 import { PerformanceReader, type PdfReaderState } from "./PerformanceReader";
@@ -58,6 +58,8 @@ export function StageView({
   const starting = useSession(session, (s) => s.starting);
   const queued = useSession(session, (s) => s.queued);
   const sectioned = useSession(session, (s) => s.sections.length > 0);
+  const sectionList = useSession(session, (s) => s.sections);
+  const layout = useMemo(() => ({ sections: sectionList.map(({ name, start, end }) => ({ name, start, end })), barSeconds: beat.bpm > 0 ? (60 / beat.bpm) * beat.beats : 0 }), [sectionList, beat.bpm, beat.beats]);
   const parseError = useSession(session, (s) => s.parseError);
   const error = useSession(session, (s) => s.error);
   const lateNotice = useSession(session, (s) => s.lateNotice);
@@ -78,6 +80,7 @@ export function StageView({
         chart={chart}
         lyrics={lyrics}
         chords={chords}
+        layout={layout}
         shift={shift}
         songKey={songKey}
         title={source?.name ?? "Performance"}

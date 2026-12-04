@@ -6,6 +6,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { headingLabel, lrcTime, parseChart, stageText, transpose, type Cue } from "@/song/performance/chart";
 import { useMidiConfiguration } from "@/song/performance/midi-configuration";
 import type { Chord } from "@/song/performance/chords";
+import type { ChordLayout } from "@/song/performance/reader";
 import { ChordVoicings } from "./ChordVoicings";
 import { SoloScalesDialog } from "./SoloScales";
 import { formatted } from "./lyric-format";
@@ -64,9 +65,12 @@ export function PerformanceReader({
   onExitStage,
   pdf,
   soloScale,
+  layout,
 }: {
   stage?: boolean;
   onExitStage?: () => void;
+  /** Cuts a song with chords and no lyrics into sections and phrases */
+  layout?: ChordLayout;
   /** The song's PDF chart, when it is a saved song. The PDF replaces the lyrics body while its view is on. */
   pdf?: PdfReaderState;
   /** What the Solo scale button needs: the song's settings key and capo. Without it the button is not shown. */
@@ -98,7 +102,7 @@ export function PerformanceReader({
   const showCommands = useMidiConfiguration((s) => s.showCommands);
   const macros = useMidiConfiguration((s) => s.macros);
   const lines = useMemo(() => {
-    const result = performanceLines(chart, lyrics, chords, macros).map((line) => ({ ...line, midi: [] as Cue[] }));
+    const result = performanceLines(chart, lyrics, chords, macros, layout).map((line) => ({ ...line, midi: [] as Cue[] }));
     if (showCommands) {
       let cues: Cue[] = [];
       try {
@@ -115,7 +119,7 @@ export function PerformanceReader({
       result.sort((a, b) => (Number.isFinite(a.time) ? a.time : Infinity) - (Number.isFinite(b.time) ? b.time : Infinity));
     }
     return result;
-  }, [chart, lyrics, chords, showCommands, macros]);
+  }, [chart, lyrics, chords, showCommands, macros, layout]);
   const pdfShown = !!pdf?.chart && pdf.view === "pdf";
   const [expanded, setExpanded] = useState(false),
     [follow, setFollow] = useState(true),

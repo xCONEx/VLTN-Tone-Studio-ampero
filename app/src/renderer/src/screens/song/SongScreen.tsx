@@ -1,3 +1,4 @@
+import { usePedalMode } from "@/state/pedal-mode";
 import { useRef } from "react";
 import { FileUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -54,6 +55,9 @@ export function SongScreen() {
   const fileInput = useRef<HTMLInputElement>(null);
   // Before any pedal was connected the tone can be for any supported model.
   const pedal = usePedalNameOrBoth();
+  // With a Hotone Ampero in use, the song player drives it with MIDI cues; Tone match is built for Valeton pedals and is hidden until it is made for the Ampero.
+  const ampero = usePedalMode((m) => m.mode) === "ampero";
+  const shownTab = ampero && tab === "tone" ? "stems" : tab;
   useFileHandler("audio", openSongFiles);
   useFileHandler("wav", openSongFiles);
   const pick = () => fileInput.current?.click();
@@ -72,12 +76,12 @@ export function SongScreen() {
         }}
       />
       <SaveBeforeLeaving />
-      <Tabs value={tab} onValueChange={(v) => setTab(v as SongTab)} className="flex min-h-0 flex-1 flex-col gap-3.5">
+      <Tabs value={shownTab} onValueChange={(v) => setTab(v as SongTab)} className="flex min-h-0 flex-1 flex-col gap-3.5">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-6 pt-5 pb-1">
           <h1 className="col-start-1 row-start-1 text-[32px] leading-[1.1] font-bold tracking-[-0.02em] text-balance">Song</h1>
           <div className="col-start-1 row-start-2 mt-1.5 flex min-w-0 items-center gap-3">
             <p className="truncate text-[12px] text-silkscreen-3">
-              {songHeadline(source, saved, `Split a song into stems on this computer, then find a ${pedal} tone for its guitar.`)}
+              {songHeadline(source, saved, ampero ? "Split a song into stems on this computer, then play it with MIDI cues that switch your Ampero patches on time." : `Split a song into stems on this computer, then find a ${pedal} tone for its guitar.`)}
             </p>
             <SaveIndicator />
           </div>
@@ -85,7 +89,7 @@ export function SongScreen() {
             <TabsList aria-label="Song">
               <TabsTrigger value="songs">Songs & playlists</TabsTrigger>
               <TabsTrigger value="stems">Stems</TabsTrigger>
-              <TabsTrigger value="tone">Tone match</TabsTrigger>
+              {!ampero && <TabsTrigger value="tone">Tone match</TabsTrigger>}
               <TabsTrigger value="performance">Performance</TabsTrigger>
             </TabsList>
             {source && (

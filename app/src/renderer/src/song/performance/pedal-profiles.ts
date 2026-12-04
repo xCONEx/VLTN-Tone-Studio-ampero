@@ -54,6 +54,24 @@ function assigned(id: string, label: string, setting: string, switchControl = fa
 export const PEDAL_PROFILES: PedalProfile[] = [
   {
     version: 1,
+    id: "hotone-ampero-ii-stomp",
+    name: "Hotone Ampero II Stomp",
+    source: "Checked on an Ampero II Stomp (firmware 2.5.0): patch select by bank CC 0 and Program Change. The block CCs follow ampero-remoto (GPL-3.0), tested on a Stomp II (firmware 2.4.0). Other Ampero models are not verified.",
+    notes:
+      "Set the pedal's MIDI receive channel to the channel chosen here (1 by default). Patches are numbered 001 to 300, the way the pedal shows them; patches above 128 send the bank first. " +
+      "Block commands address the position in the chain on the pedal's screen (1 to 12), not the kind of effect, so they follow the patch. " +
+      "Scene changes are not offered: the pedal takes them over SysEx, which cues do not send.",
+    actions: [
+      ...memories(300, true),
+      cc("next-patch", "Next patch", 27, 127),
+      cc("previous-patch", "Previous patch", 26, 127),
+      ...Array.from({ length: 12 }, (_, n) => toggle(`block-${n + 1}`, `block in position ${n + 1}`, 48 + n)).flat(),
+      ...toggle("tuner", "tuner", 60),
+      cc("tap", "Tap tempo", 76, 127),
+    ],
+  },
+  {
+    version: 1,
     id: "strymon-timeline",
     name: "Strymon TimeLine",
     source: "TimeLine User Manual Rev H, pp. 21, 25–26",

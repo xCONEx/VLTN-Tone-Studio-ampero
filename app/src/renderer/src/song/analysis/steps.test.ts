@@ -130,7 +130,7 @@ describe("keyStep and chordsStep", () => {
   it("gives the chords the beats of the grid, so they change on the beats", async () => {
     reply = { chords: [] };
     await chordsStep(() => grid).run({ ...audio, harmony: { name: "other", audio: stem }, bass: null }, new AbortController().signal, nothingFound);
-    expect(ReplyingWorker.posted).toEqual({ harmony: stem, bass: null, beats: grid.beats, key: null });
+    expect(ReplyingWorker.posted).toEqual({ harmony: stem, bass: null, beats: grid.beats, key: null, simplify: true });
   });
 
   it("re-picks the downbeat from the chord changes and hands the grid on", async () => {
@@ -154,7 +154,7 @@ describe("keyStep and chordsStep", () => {
     reply = { chords: [] };
     const found = { audioId: "", version: 0, key: { source: "other", estimate } } as unknown as SongAnalysis;
     await chordsStep().run({ ...audio, harmony: { name: "other", audio: stem }, bass: null }, new AbortController().signal, found);
-    expect(ReplyingWorker.posted).toEqual({ harmony: stem, bass: null, beats: null, key: "E minor" });
+    expect(ReplyingWorker.posted).toEqual({ harmony: stem, bass: null, beats: null, key: "E minor", simplify: true });
   });
 
   it("reads the section keys with the song's key and sections, and nothing without them", async () => {

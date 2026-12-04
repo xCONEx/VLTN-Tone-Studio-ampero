@@ -1,8 +1,12 @@
 # Packaging for VLTN Tone Studio (design/electron.md › Packaging and updates).
 # Build: `npm run dist` (electron-vite build, then electron-builder for the current OS).
 # Releases: .github/workflows/release.yml builds every OS on a push to main and publishes v<version>.
-appId: app.vltntonestudio.desktop
-productName: VLTN Tone Studio
+# This fork (Hotone Ampero support) installs next to the original app instead of replacing it: its own id, name and data folder.
+appId: app.vltntonestudio.ampero
+productName: VLTN Tone Studio Ampero
+extraMetadata:
+  name: vltn-tone-studio-ampero
+  productName: VLTN Tone Studio Ampero
 copyright: Copyright © 2026 VLTN Tone Studio contributors
 # No spaces: GitHub turns them into dots in release asset names.
 artifactName: vltn-tone-studio-${version}-${arch}.${ext}
@@ -53,7 +57,7 @@ fileAssociations:
     description: Valeton GP-5, GP-50, GP-150, GP-180 and GP-200 preset
     mimeType: application/x-valeton-prst
     role: Editor
-    rank: Owner
+    rank: Alternate
   # Opens in the capture editor (src/renderer/src/app/overlays/FileDropOverlay.tsx routes .nam there).
   - ext: nam
     name: NAM capture
@@ -84,6 +88,8 @@ deb:
 win:
   target:
     - nsis
+  # Lets the Windows installer be built on a Mac without Wine (no icon or version resource is written into the .exe).
+  signAndEditExecutable: false
 nsis:
   oneClick: false
   perMachine: false
@@ -94,7 +100,6 @@ mac:
     - target: dmg
       arch:
         - arm64
-        - x64
   category: public.app-category.music
   hardenedRuntime: true
   # Notarization runs when APPLE_ID / APPLE_APP_SPECIFIC_PASSWORD / APPLE_TEAM_ID are set (CI release builds).
@@ -104,4 +109,4 @@ mac:
     # The capture editor auditions NAM captures through the audio interface input (audio only).
     NSMicrophoneUsageDescription: Tone Studio plays your guitar through NAM captures in the capture editor.
 dmg:
-  title: VLTN Tone Studio
+  title: VLTN Tone Studio Ampero

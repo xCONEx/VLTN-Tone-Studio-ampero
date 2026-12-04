@@ -150,3 +150,29 @@
 }
 .board-scroll::-webkit-scrollbar-thumb:hover { background-image: linear-gradient(#fff, #b6b9c0 55%, #82858d); }
 .board-scroll::-webkit-scrollbar-corner { background: transparent; }
+
+/* Ampero mode: flat graphite surfaces told apart by steps and hairlines, one warm accent for the selection. No ambient washes, glass
+   shine or drop shadows, which also leaves far less to paint. */
+:root { --board: #121214; --accent-stage: #f2a93b; }
+html.lite {
+  --enclosure: #0d0d0e;
+  --ambient: none;
+  --surface-solid: #151517;
+  --surface-solid-raised: #202023;
+  --glass-fill: #161618;
+  --glass-fill-strong: #1b1b1e;
+  --glass-edge: rgb(255 255 255 / 0.08);
+  --glass-shine: 0 0 0 0 transparent;
+  --glass-shadow: 0 0 0 0 transparent;
+  --radius-pill: 10px;
+  --radius-tile: 12px;
+  --radius-dialog: 14px;
+  --ring: var(--accent-stage);
+}
+
+/* Ampero mode: the glass keeps its tint but drops the blur behind it. A blur over a 2x screen is redrawn on every change and was the heaviest thing on the GPU. */
+html.lite .glass-float,
+html.lite .glass-strong {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}

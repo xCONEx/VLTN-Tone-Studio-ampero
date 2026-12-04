@@ -13,7 +13,7 @@ Run from `app/`.
 | Command | Use |
 |---|---|
 | `npm run dev` | desktop app with HMR |
-| `npm run web` | the renderer in a browser at `http://localhost:5790`; add `?mock=gp200` (or another device key) for a simulated pedal |
+| `npm run web` | the renderer in a browser at `http://localhost:5790`; add `?mock=gp200` (or another device key) for a simulated pedal (`?mock=ampero` for the Ampero II Stomp) |
 | `npm run typecheck` | main/preload and renderer projects |
 | `npm test` | Vitest |
 | `npm run test:toolkit` | byte-exact protocol and `.prst` tests (`node --test`) |

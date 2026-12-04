@@ -2,6 +2,77 @@
 
 All notable changes to VLTN Tone Studio. Versions match `app/package.json` and the GitHub Releases. The release workflow copies the section of the version it publishes into the release notes.
 
+## [1.1.0-ampero.9] - 2026-12-04
+
+### Added
+- **Patch settings** (Rig, experimental): move, add and remove blocks; footswitch functions and the blocks they switch; quick knobs; expression pedal targets, ranges and curves; factory chains with split and mix position, and input/output sources and levels. Written to the slot with the editor's import command.
+- **Global EQ** (Device › Pedal settings, experimental).
+- **Move an IR or NAM and relink the patches** (Device, experimental): finds every patch using a slot and points them all at another, sending the original file there first if the slot is free. Sound Clones can be repointed.
+
+## [1.1.0-ampero.8] - 2026-12-04
+
+### Added
+- **Install new presets** (Device, experimental): choose several `.prst` files with their `.wav`/`.nam`, see which User IRs, NAM slots and Sound Clones they ask for, and keep each, use one already on the pedal, or send the pack's file to a free slot. Only the new presets are repointed; they go to empty slots.
+
+## [1.1.0-ampero.7] - 2026-12-04
+
+### Added
+- **In / Out meters and patch volume under the Rig**, as in the editor. The meters read the pedal's USB audio, with peak mark and clip lamp; they are off until switched on. Patch volume is per scene (experimental).
+
+## [1.1.0-ampero.6] - 2026-12-04
+
+### Added
+- **MIDI configuration** (experimental): the pedal's global MIDI page (input source, channels, clock, bank select) and the MIDI messages each patch sends when loaded and from each footswitch.
+- **Pedal settings** (experimental): Input/Output, USB Audio, Controls, Drum/Metronome and Display. Each change is read back.
+
+## [1.1.0-ampero.5] - 2026-12-04
+
+### Added
+- **Preset files in the editor's own format.** Export any slot as `.prst`, which Hotone's editor and Tone Studio can import, also on another Ampero II with the same firmware (checked byte for byte against an editor export). The backup of every patch is a ZIP of `.prst` files.
+- **Import a `.prst` into a slot, and restore a backup to the pedal** (experimental). The slot is copied first and read back after.
+- **Send IRs (.wav) and NAM models (.nam) to free slots** (experimental).
+- Preset, IR and NAM formats follow [ampero2-com-re](https://github.com/dtnprt/ampero2-com-re) and its web editor by dtnprt (MIT).
+
+## [1.1.0-ampero.4] - 2026-12-03
+
+### Added
+- **A new model picker for the Ampero**: pictures or list, sections by kind, kind filters, and a search that ignores accents and finds numbers, the gear a model is made after and the patches that use it.
+- **The pedal's names of your User IRs and NAM models** are read when it connects (protocol facts from [ampero2-com-re](https://github.com/dtnprt/ampero2-com-re) by dtnprt, MIT; not yet tried on our unit).
+- Editing is off while the pedal is in Scene 4 or 5, where an edit is reported to freeze a Stomp.
+- **Your own names for User IRs and Sound Clones**, kept on this computer and shown across the Rig and the Library.
+- A warning when the Intel build runs on an Apple Silicon Mac.
+
+### Changed
+- A chosen model is on the board at once.
+- The Library search finds patches by any block, including your IR and Sound Clone names.
+- Flatter, quieter look in Ampero mode. Design pass guided by [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky (CC BY 4.0).
+
+## [1.1.0-ampero.3] - 2026-12-03
+
+### Added
+- **Organise Ampero patches (experimental).** In the Library, rename a patch, copy or move it to an empty slot, or swap two patches. Each slot is copied to the backups before it is written and read back after. Tried on the simulated pedal only.
+
+## [1.1.0-ampero.2] - 2026-12-03
+
+### Changed
+- **Faster Ampero screens.** The pedal changes patch at once, the patch name follows immediately, a patch seen before is drawn while it is read again, and quick stepping reads only the last patch. Connecting takes fewer pauses. Measured on the simulated pedal only.
+- **Faster launch.** The screens other than the two Rigs load on demand and are fetched while idle, and the renderer is now minified.
+- Knobs, switches and Save wait until the selected Ampero patch has been read.
+
+### Added
+- **Simulated Ampero** (`?mock=ampero`).
+- **Stop reading** for the Ampero Library scan and the backup of every patch.
+
+### Fixed
+- Ampero: Save right after turning a knob stored an older value.
+- Ampero: Save reported a failure for knobs with decimals.
+- Ampero: unsaved edits were forgotten after the cable was reconnected.
+- Ampero: two quick patch changes made the pedal jump back to the first.
+- Ampero: pulling the cable during a read stopped all further reading, and could leave a scan stuck.
+- Ampero: a patch change during a scan was lost.
+- Ampero mode: status messages from other screens were hidden, and `[`, `]` and reconnect still drove the Valeton pedal.
+- Band sync: updated `ws` for a memory exhaustion advisory.
+
 ## [1.0.0] - 2026-11-20
 
 ### Added
