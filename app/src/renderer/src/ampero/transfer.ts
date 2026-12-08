@@ -1,6 +1,6 @@
 // Putting files on the pedal: a preset into a slot (import and restore), an impulse response into a user IR slot, a NAM model into a NAM
 // slot. Everything is read back. EXPERIMENTAL: the commands are the editor's, as captured by others; not yet run by us on a pedal.
-import { irPayload, namPayload, presetOfDump, presetProblem, FACTORY_IRS, UPLOAD_NAME } from "./lib/files.mjs";
+import { irPayload, namPayload, onlyExpressionRangesDiffer, presetOfDump, presetProblem, FACTORY_IRS, UPLOAD_NAME } from "./lib/files.mjs";
 import { wavToIr } from "./lib/irwav.mjs";
 import { isNamb, namToNamb } from "./lib/nam2namb.mjs";
 import { encode, type Patch } from "./lib/protocol.mjs";
@@ -28,7 +28,7 @@ export async function writePresetInto(session: AmperoSession, slot: number, pres
   // Leave the slot and come back, so what is read is what was stored
   await open(session, slot === 0 ? 1 : slot - 1, settle);
   const stored = await open(session, slot, settle);
-  if (!stored.raw || !same(presetOfDump(stored.raw), preset)) throw new Error(`Slot ${slot + 1} does not read back as the file. The slot as it was is in Device › Backups.`);
+  if (!stored.raw || !(same(presetOfDump(stored.raw), preset) || onlyExpressionRangesDiffer(preset, presetOfDump(stored.raw)))) throw new Error(`Slot ${slot + 1} does not read back as the file. The slot as it was is in Device › Backups.`);
   return stored;
 }
 

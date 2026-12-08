@@ -25,6 +25,21 @@ export function presetName(raw) {
   return new TextDecoder().decode(end < 0 ? field : field.subarray(0, end));
 }
 
+/** Where tag 7 (expression) starts, and its min and max arrays (f32[8] each, data offsets 18 and 50) */
+const EXP_RANGES_AT = TAG_SIZES.slice(0, 7).reduce((a, n) => a + n + 8, 0) + 8 + 18;
+const EXP_RANGES_END = EXP_RANGES_AT + 64;
+
+/**
+ * True when `stored` differs from `sent` only in the expression ranges. The pedal fits a range to the target parameter by itself (seen on a
+ * real Stomp: a maximum of 90 became 10 after the block under the target changed), so such a read-back is the pedal's answer, not a failed
+ * write.
+ */
+export function onlyExpressionRangesDiffer(sent, stored) {
+  if (sent.length !== stored.length) return false;
+  for (let i = 0; i < sent.length; i++) if (sent[i] !== stored[i] && (i < EXP_RANGES_AT || i >= EXP_RANGES_END)) return false;
+  return true;
+}
+
 /** The preset inside a pedal dump (u32 slot + preset). */
 export const presetOfDump = (dump) => dump.subarray(4);
 

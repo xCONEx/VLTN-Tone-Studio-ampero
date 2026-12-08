@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { compress, decompress } from "../lib/lzo1x.mjs";
 import { namToNamb } from "../lib/nam2namb.mjs";
-import { decodePrst, encodePrst, irPayload, namPayload, presetName, presetProblem, prstFileName, PRESET_BYTES } from "../lib/files.mjs";
+import { onlyExpressionRangesDiffer, decodePrst, encodePrst, irPayload, namPayload, presetName, presetProblem, prstFileName, PRESET_BYTES } from "../lib/files.mjs";
 import { CMD, encode, splitInner } from "../lib/protocol.mjs";
 
 const fixture = (name) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url));
@@ -61,5 +61,15 @@ describe("preset files", () => {
     const { cmd, body } = splitInner(msg);
     assert.equal(cmd, CMD.IR_UPLOAD);
     assert.deepEqual(decompress(body), ir);
+  });
+
+  it("accepts a read-back that differs only in the expression ranges, as the pedal fits them", () => {
+    const sent = preset();
+    const stored = sent.slice();
+    // tag 7 data starts at 4790; max[0] is at data offset 50 (seen: 90.0 stored as 10.0)
+    new DataView(stored.buffer).setFloat32(4790 + 50, 10, true);
+    assert.equal(onlyExpressionRangesDiffer(sent, stored), true);
+    stored[40] ^= 1;
+    assert.equal(onlyExpressionRangesDiffer(sent, stored), false);
   });
 });

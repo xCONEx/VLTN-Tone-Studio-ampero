@@ -2,6 +2,14 @@
 
 All notable changes to VLTN Tone Studio. Versions match `app/package.json` and the GitHub Releases. The release workflow copies the section of the version it publishes into the release notes.
 
+## [1.1.0-ampero.11] - 2026-12-07
+
+### Fixed
+- Writing a patch whose expression target moved with a block reported a failure: the pedal fits the expression range to the new target by itself. That read-back is now accepted.
+
+### Tested on a real Ampero II Stomp
+- Backup to .prst, import into an empty slot and restore, footswitch, quick knob, expression, move, remove and add a block, routing and patch MIDI: each written to an empty slot, read back and rolled back.
+
 ## [1.1.0-ampero.10] - 2026-12-07
 
 ### Changed

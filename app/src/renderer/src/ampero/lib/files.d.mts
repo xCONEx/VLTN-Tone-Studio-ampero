@@ -20,3 +20,4 @@ export interface MidiMessage {
 export function presetMidi(preset: Uint8Array): MidiMessage[];
 export function midiValid(m: MidiMessage): boolean;
 export function withPresetMidi(preset: Uint8Array, rows: MidiMessage[]): Uint8Array;
+export function onlyExpressionRangesDiffer(sent: Uint8Array, stored: Uint8Array): boolean;
