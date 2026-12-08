@@ -14,6 +14,7 @@ import { audienceApi } from "./audience";
 import { bandSyncApi } from "./band-sync";
 import { invoke } from "./invoke";
 import { clickSamplesApi } from "./click-samples";
+import { levelsApi } from "./levels";
 
 const host: HostApi = {
   kind: "electron",
@@ -33,6 +34,7 @@ const host: HostApi = {
   bandSync: bandSyncApi,
   ...(process.platform === "darwin"
     ? {
+        levels: levelsApi,
         bluetoothMidi: {
           openSetup: () => invoke<void>("bluetooth:setup"),
           cancelSetup: () => invoke<void>("bluetooth:cancel-setup"),

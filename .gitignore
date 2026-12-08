@@ -13,3 +13,6 @@ ampero-backup-stomp2/
 # Installers carry Hotone material; macOS metadata files from the external drive
 instaladores-ampero/
 ._*
+
+# Built by npm run build:levels
+app/native/bin/

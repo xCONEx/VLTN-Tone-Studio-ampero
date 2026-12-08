@@ -17,6 +17,7 @@ import { CHART_ANNOTATIONS_FILE, CHART_FILE } from "@shared/song-library";
 import { registerUpdateIpc } from "./ipc/update";
 import { registerGp200CatalogIpc } from "./ipc/gp200-catalog";
 import { registerLogIpc } from "./ipc/log";
+import { registerLevelsIpc } from "./ipc/levels";
 import { registerClickSamplesIpc } from "./ipc/click-samples";
 import type { AppEvent } from "@shared/ipc";
 import { registerBluetoothSetupIpc } from "./bluetooth-setup";
@@ -318,11 +319,13 @@ app.whenReady().then(async () => {
   registerSnapToneIpc(getWindow);
   registerSongIpc(getWindow);
   registerUpdateIpc(getWindow);
+  const stopLevels = registerLevelsIpc(getWindow);
   registerGp200CatalogIpc(getWindow);
   displayIpc = registerDisplayIpc(getWindow);
   // The follower page is the renderer build's second entry (follower.html), served only from RENDERER_DIR.
   bandSyncIpc = registerBandSyncIpc(getWindow, RENDERER_DIR);
   app.once("will-quit", () => {
+    stopLevels();
     bluetoothSetup.dispose();
     displayIpc?.dispose();
     bandSyncIpc?.dispose();

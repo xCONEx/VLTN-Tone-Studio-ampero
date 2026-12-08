@@ -96,6 +96,12 @@ nsis:
   allowToChangeInstallationDirectory: true
 
 mac:
+  # The native level reader (npm run build:levels)
+  extraResources:
+    - from: native/bin
+      to: levels
+      filter:
+        - ampero-levels
   target:
     - target: dmg
       arch:

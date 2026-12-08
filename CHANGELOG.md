@@ -2,6 +2,11 @@
 
 All notable changes to VLTN Tone Studio. Versions match `app/package.json` and the GitHub Releases. The release workflow copies the section of the version it publishes into the release notes.
 
+## [1.1.0-ampero.12] - 2026-12-07
+
+### Added
+- **In meter on macOS.** A small native reader (`native/levels-mac.c`) gets all eight of the pedal's USB channels, which the browser engine does not give the app. On a real Ampero II Stomp the dry guitar is on USB 7/8 (1/2 and 3/4 carry the processed sound), so In now starts on 7/8. Windows and the browser build keep the two-channel Out meter.
+
 ## [1.1.0-ampero.11] - 2026-12-07
 
 ### Fixed
@@ -18,7 +23,6 @@ All notable changes to VLTN Tone Studio. Versions match `app/package.json` and t
 ### Fixed
 - A pedal with Clock Out (USB) on made every exchange wait for a quiet line that never came: reading the settings took about 4 s, and every write was slowed. Found on a real Ampero II Stomp.
 - A pedal setting whose value is not in the app's list (MIDI In Source reads 3 on a real Stomp) is shown and no longer offered for change.
-- The In meter says it is not available yet: the app receives only USB channels 1/2 (the pedal's output), not the dry input on 3/4.
 
 ## [1.1.0-ampero.9] - 2026-12-04
 

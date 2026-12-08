@@ -16,6 +16,7 @@ import type { SessionLogApi } from "./host/log";
 import type { AudienceHostApi } from "./host/audience";
 import type { BandSyncHostApi } from "./host/band-sync";
 import type { ClickSamplesApi } from "./host/click-samples";
+import type { LevelsApi } from "./host/levels";
 
 export interface HostApi {
   kind: "electron" | "web";
@@ -36,5 +37,7 @@ export interface HostApi {
   /** Band sync (spec 44) is in the desktop app only. The browser build has no server to start. */
   bandSync?: BandSyncHostApi;
   /** Native macOS pairing uses CoreMIDI ports and keeps discovery outside the app process. */
+  /** Every channel of a USB audio input (desktop app on macOS; native/levels-mac.c) */
+  levels?: LevelsApi;
   bluetoothMidi?: { openSetup(): Promise<void>; cancelSetup(): Promise<void> };
 }

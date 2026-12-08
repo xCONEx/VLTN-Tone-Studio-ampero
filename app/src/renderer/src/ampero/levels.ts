@@ -1,4 +1,6 @@
 // Levels of the pedal's USB audio, read from the sound it sends to the computer. This asks the pedal nothing over MIDI.
+import { host } from "@/host";
+import type { LevelsApi } from "@shared/host/levels";
 /** The bottom of the meter, in dB below full scale */
 export const FLOOR_DB = -60;
 
@@ -24,7 +26,38 @@ export interface PedalAudio {
   close(): void;
 }
 
-export async function openPedalAudio(match = /ampero/i): Promise<PedalAudio> {
+/** Every channel through the desktop app's native reader, when it has one; otherwise the browser's two channels. */
+export async function openPedalAudio(): Promise<PedalAudio> {
+  const native = host.levels;
+  if (native) {
+    try {
+      return await openNativeLevels(native);
+    } catch {
+      /* the browser's two channels below */
+    }
+  }
+  return openBrowserAudio();
+}
+
+async function openNativeLevels(api: LevelsApi): Promise<PedalAudio> {
+  const input = await api.start("Ampero");
+  // Each channel keeps the highest peak until the meter reads it
+  const held = new Array<number>(input.channels).fill(0);
+  const off = api.onLevels((peaks) => peaks.forEach((p, i) => i < held.length && (held[i] = Math.max(held[i], p))));
+  return {
+    channels: held.map((_, i) => () => {
+      const p = held[i];
+      held[i] = 0;
+      return p <= 0 ? FLOOR_DB : Math.max(FLOOR_DB, 20 * Math.log10(p));
+    }),
+    close() {
+      off();
+      void api.stop().catch(() => {});
+    },
+  };
+}
+
+async function openBrowserAudio(match = /ampero/i): Promise<PedalAudio> {
   const media = navigator.mediaDevices;
   if (!media?.getUserMedia) throw new Error("This computer gives the app no audio input.");
   // Device names are only listed once audio input has been allowed

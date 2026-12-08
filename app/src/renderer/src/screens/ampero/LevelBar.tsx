@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { FLOOR_DB, isClip, meterPosition, openPedalAudio, type PedalAudio } from "@/ampero/levels";
 import { useAmpero } from "@/state/ampero";
 
-const KEY = "ampero.meters.v1";
+// v2: the dry input is on USB 7/8 (measured on a real Ampero II Stomp: 1/2 and 3/4 carry the processed output)
+const KEY = "ampero.meters.v2";
 
 interface Choice {
   on: boolean;
@@ -13,7 +14,7 @@ interface Choice {
 }
 
 function stored(): Choice {
-  const fallback = { on: false, input: 2, output: 0 };
+  const fallback = { on: false, input: 6, output: 0 };
   try {
     return { ...fallback, ...(JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<Choice>) };
   } catch {
@@ -73,7 +74,7 @@ export function LevelBar() {
       <div className="flex items-center gap-2">
         <span className="w-6 text-xs font-medium">In</span>
         <Meter name="Input" audio={audio} first={choice.input} />
-        {audio && !audio.channels[choice.input] && <span className="text-[11px] text-silkscreen-3" title={`The app gets only ${audio.channels.length} of the pedal's USB channels, and the dry input is not among them`}>not available yet</span>}
+        {audio && !audio.channels[choice.input] && <span className="text-[11px] text-silkscreen-3" title={`The app gets ${audio.channels.length} of the pedal's USB channels here`}>not available on this computer</span>}
         {pick("Input", choice.input, (input) => update({ input }))}
       </div>
       <label className="flex min-w-[16rem] flex-1 items-center gap-3 text-xs">
