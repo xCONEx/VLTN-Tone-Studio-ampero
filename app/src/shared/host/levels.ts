@@ -1,5 +1,5 @@
 // Levels of every channel of a USB audio input, read by a small native helper (native/levels-mac.c) because the browser engine gives the
-// app only two of the pedal's eight channels. Desktop app on macOS only. Owner: the Ampero Rig's level bar.
+// app only two of the pedal's eight channels. Desktop app on macOS (CoreAudio) and Windows (WASAPI). Owner: the Ampero Rig's level bar.
 
 export interface LevelsInput {
   name: string;

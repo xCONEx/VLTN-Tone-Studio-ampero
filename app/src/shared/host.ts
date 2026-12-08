@@ -37,7 +37,7 @@ export interface HostApi {
   /** Band sync (spec 44) is in the desktop app only. The browser build has no server to start. */
   bandSync?: BandSyncHostApi;
   /** Native macOS pairing uses CoreMIDI ports and keeps discovery outside the app process. */
-  /** Every channel of a USB audio input (desktop app on macOS; native/levels-mac.c) */
+  /** Every channel of a USB audio input (desktop app on macOS and Windows; native/levels-*.c*) */
   levels?: LevelsApi;
   bluetoothMidi?: { openSetup(): Promise<void>; cancelSetup(): Promise<void> };
 }

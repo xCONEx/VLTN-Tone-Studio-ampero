@@ -86,6 +86,12 @@ deb:
     - libasound2
 
 win:
+  # The native level reader (npm run build:levels, cross-compiled with Zig on a Mac)
+  extraResources:
+    - from: native/bin
+      to: levels
+      filter:
+        - ampero-levels.exe
   target:
     - nsis
   # Lets the Windows installer be built on a Mac without Wine (no icon or version resource is written into the .exe).

@@ -2,10 +2,18 @@
 
 All notable changes to VLTN Tone Studio. Versions match `app/package.json` and the GitHub Releases. The release workflow copies the section of the version it publishes into the release notes.
 
+## [1.1.0-ampero.13] - 2026-12-07
+
+### Added
+- **The level reader for Windows** (WASAPI, `native/levels-win.cpp`), built with the app. Not yet tried on Windows; how many channels it sees depends on the pedal's Windows driver.
+
+### Changed
+- The preset switcher sits in the middle of the title bar, and the app's name stays on one line.
+
 ## [1.1.0-ampero.12] - 2026-12-07
 
 ### Added
-- **In meter on macOS.** A small native reader (`native/levels-mac.c`) gets all eight of the pedal's USB channels, which the browser engine does not give the app. On a real Ampero II Stomp the dry guitar is on USB 7/8 (1/2 and 3/4 carry the processed sound), so In now starts on 7/8. Windows and the browser build keep the two-channel Out meter.
+- **In meter on macOS.** A small native reader (`native/levels-mac.c`) gets all eight of the pedal's USB channels, which the browser engine does not give the app. On a real Ampero II Stomp the dry guitar is on USB 7/8 (1/2 and 3/4 carry the processed sound), so In now starts on 7/8. The browser build keeps the two-channel Out meter.
 
 ## [1.1.0-ampero.11] - 2026-12-07
 

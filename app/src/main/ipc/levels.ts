@@ -8,10 +8,11 @@ import { HostError } from "@shared/ipc";
 import { handle, sendTo } from "./handle";
 import { logMain } from "./log";
 
-// The native level reader (native/levels-mac.c): one at a time, stopped when the window goes, the app quits or the renderer asks.
+// The native level reader (native/levels-mac.c, native/levels-win.cpp): one at a time, stopped when the window goes, the app quits or the renderer asks.
 let child: ChildProcess | null = null;
 
-const helperPath = () => (app.isPackaged ? join(process.resourcesPath, "levels", "ampero-levels") : join(app.getAppPath(), "native", "bin", "ampero-levels"));
+const HELPER = process.platform === "win32" ? "ampero-levels.exe" : "ampero-levels";
+const helperPath = () => (app.isPackaged ? join(process.resourcesPath, "levels", HELPER) : join(app.getAppPath(), "native", "bin", HELPER));
 
 function stop(): void {
   child?.stdin?.end();
@@ -23,9 +24,9 @@ export function registerLevelsIpc(getWindow: () => BrowserWindow | null): () => 
   handle("levels:start", (_e, match: unknown): Promise<LevelsInput> => {
     if (typeof match !== "string" || !/^[\w .-]{1,40}$/.test(match)) throw new HostError("invalid", "Bad device name");
     const path = helperPath();
-    if (process.platform !== "darwin" || !existsSync(path)) throw new HostError("unsupported", "Reading every USB channel is not available on this computer.");
+    if ((process.platform !== "darwin" && process.platform !== "win32") || !existsSync(path)) throw new HostError("unsupported", "Reading every USB channel is not available on this computer.");
     stop();
-    const proc = spawn(path, [match], { stdio: ["pipe", "pipe", "ignore"] });
+    const proc = spawn(path, [match], { stdio: ["pipe", "pipe", "ignore"], windowsHide: true });
     child = proc;
     return new Promise((resolve, reject) => {
       let ready = false;

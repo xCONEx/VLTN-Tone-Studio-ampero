@@ -32,9 +32,9 @@ const host: HostApi = {
   audience: audienceApi,
   clickSamples: clickSamplesApi,
   bandSync: bandSyncApi,
+  ...(process.platform === "darwin" || process.platform === "win32" ? { levels: levelsApi } : {}),
   ...(process.platform === "darwin"
     ? {
-        levels: levelsApi,
         bluetoothMidi: {
           openSetup: () => invoke<void>("bluetooth:setup"),
           cancelSetup: () => invoke<void>("bluetooth:cancel-setup"),
