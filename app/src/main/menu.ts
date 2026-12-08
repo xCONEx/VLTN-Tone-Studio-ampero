@@ -9,9 +9,9 @@ export function buildMenu(getWindow: () => BrowserWindow | null): void {
     ...(isMac
       ? [
           {
-            label: "VLTN Tone Studio",
+            label: "HTN Tone Studio",
             submenu: [
-              { label: "About VLTN Tone Studio", click: send("about") },
+              { label: "About HTN Tone Studio", click: send("about") },
               { label: "Check for updates…", click: send("check-updates") },
               { type: "separator" as const },
               { label: "Settings…", accelerator: "Cmd+,", click: send("settings") },
@@ -82,7 +82,7 @@ export function buildMenu(getWindow: () => BrowserWindow | null): void {
         { label: "Diagnostics report", click: send("diagnostics-report") },
         ...(isMac ? [] : [{ label: "Check for updates…", click: send("check-updates") }]),
         { label: "What's new", click: send("whats-new") },
-        { label: "About VLTN Tone Studio", click: send("about") },
+        { label: "About HTN Tone Studio", click: send("about") },
       ],
     },
   ];

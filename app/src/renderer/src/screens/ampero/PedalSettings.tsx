@@ -53,10 +53,11 @@ function Control({ p, value, disabled, onChange }: { p: GlobalParam; value: numb
         <span className={`size-4 rounded-full bg-white transition ${value === 1 ? "translate-x-4" : ""}`} />
       </button>
     );
+  // A value the list does not have means the list may not match this pedal: show it, but offer nothing to write over it
+  if (p.options && !p.options[value]) return <span className="text-xs text-led-warn" title="This pedal reports a value the app does not know, so the setting is left as it is">Unknown value ({value}), left as it is</span>;
   if (p.options)
     return (
       <select aria-label={p.name} value={value} disabled={disabled} onChange={(e) => onChange(Number(e.target.value))} className="w-44 rounded-md border bg-background/60 px-2 py-1">
-        {!p.options[value] && <option value={value}>Unknown ({value})</option>}
         {p.options.map((o, i) => (
           <option key={o} value={i} className="bg-neutral-900">{o}</option>
         ))}

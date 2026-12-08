@@ -247,7 +247,7 @@ function useGroups(close: () => void): Group[] {
       actionEntry({ id: "diagnostics", label: "Diagnostics report", icon: Stethoscope, words: ["help", "driver", "troubleshooting"], run: cmd("diagnostics-report") }),
       actionEntry({
         id: "about",
-        label: "About VLTN Tone Studio",
+        label: "About HTN Tone Studio",
         icon: Info,
         words: ["version"],
         run: () => {

@@ -55,7 +55,7 @@ describe("AudienceView", () => {
   it("shows the logo while no song is on, and nothing at all when blacked out", () => {
     feed({ model: model({ screen: "logo", lines: [], title: "", timed: false }), clock: null });
     const { unmount } = render(<AudienceView />);
-    expect(screen.getByText("VLTN Tone Studio")).toBeTruthy();
+    expect(screen.getByText("HTN Tone Studio")).toBeTruthy();
     unmount();
     feed({ model: model({ blackout: true }), clock: null });
     render(<AudienceView />);

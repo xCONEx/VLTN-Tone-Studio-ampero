@@ -2,6 +2,16 @@
 
 All notable changes to VLTN Tone Studio. Versions match `app/package.json` and the GitHub Releases. The release workflow copies the section of the version it publishes into the release notes.
 
+## [1.1.0-ampero.10] - 2026-12-07
+
+### Changed
+- **The app is now called HTN Tone Studio**, and offers only the Hotone Ampero: the Valeton screens are switched off. Songs, backups, setlists and settings stay where they were.
+
+### Fixed
+- A pedal with Clock Out (USB) on made every exchange wait for a quiet line that never came: reading the settings took about 4 s, and every write was slowed. Found on a real Ampero II Stomp.
+- A pedal setting whose value is not in the app's list (MIDI In Source reads 3 on a real Stomp) is shown and no longer offered for change.
+- The In meter says it is not available yet: the app receives only USB channels 1/2 (the pedal's output), not the dry input on 3/4.
+
 ## [1.1.0-ampero.9] - 2026-12-04
 
 ### Added

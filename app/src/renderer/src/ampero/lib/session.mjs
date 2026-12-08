@@ -65,6 +65,9 @@ export class AmperoSession {
   }
 
   #onMessage(d) {
+    // Real-time bytes (clock, start, stop, active sensing) say nothing about an exchange. A pedal with Clock Out (USB) on sends the clock
+    // about every 20 ms, which would otherwise make every wait for a quiet line run to its limit.
+    if (d[0] >= 0xf8) return;
     this.lastRx = performance.now();
     if (d[0] === 0xf0) {
       const got = this.asm.feed(d.subarray(1, d[d.length - 1] === 0xf7 ? d.length - 1 : d.length));

@@ -16,7 +16,7 @@ export function logMain(kind: string, text: string): void {
 export function registerLogIpc(getWindow: () => BrowserWindow | null): void {
   store = new SessionLogStore(join(app.getPath("userData"), "logs"));
   const s = store;
-  logMain("Start", `VLTN Tone Studio ${app.getVersion()}, Electron ${process.versions.electron}, ${process.platform} ${release()} ${arch()}`);
+  logMain("Start", `HTN Tone Studio ${app.getVersion()}, Electron ${process.versions.electron}, ${process.platform} ${release()} ${arch()}`);
 
   handle("log:append", (_e, lines: unknown) => {
     if (!Array.isArray(lines) || lines.length > SESSION_LOG_MAX_BATCH || !lines.every((l) => typeof l === "string"))

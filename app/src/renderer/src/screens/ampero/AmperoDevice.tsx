@@ -9,7 +9,7 @@ import { UploadFiles } from "./UploadFiles";
 import { PORT_RE } from "@/ampero/lib/session.mjs";
 import { useShallow } from "zustand/react/shallow";
 import { useAmpero } from "@/state/ampero";
-import { usePedalMode } from "@/state/pedal-mode";
+import { usePedalMode, VALETON_ENABLED } from "@/state/pedal-mode";
 
 type Check = { name: string; ok: boolean | null; detail: string; hint?: string };
 
@@ -89,12 +89,12 @@ export function AmperoDevice() {
         </ul>
       </section>
 
-      <p className="text-xs text-silkscreen-3">
+      {VALETON_ENABLED && <p className="text-xs text-silkscreen-3">
         Using a Valeton pedal?{" "}
         <button type="button" className="underline" onClick={() => setMode("valeton")}>
           Switch to Valeton
         </button>
-      </p>
+      </p>}
     </main>
   );
 }

@@ -29,6 +29,8 @@ import { isOwnRenderer } from "./permissions";
 
 // Development runs keep their own library and settings, so testing never touches the installed app's songs.
 // Before the single-instance lock, which is per data folder.
+// The app was called "VLTN Tone Studio Ampero" before: its songs, backups, setlists and settings stay in that folder.
+if (!app.commandLine.hasSwitch("user-data-dir")) app.setPath("userData", join(app.getPath("appData"), "VLTN Tone Studio Ampero"));
 const devData = devUserDataPath(app.getPath("userData"), app.isPackaged, app.commandLine.hasSwitch("user-data-dir"));
 if (devData) app.setPath("userData", devData);
 

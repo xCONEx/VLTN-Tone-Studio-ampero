@@ -35,7 +35,7 @@ export function FollowerView({ client, state }: { client: FollowerClient; state:
         {blank || !model ? (
           <p className="follower-blank">{model ? "" : "Waiting for the performer's song."}</p>
         ) : model.screen === "logo" ? (
-          <p className="follower-blank">VLTN Tone Studio</p>
+          <p className="follower-blank">HTN Tone Studio</p>
         ) : model.timed ? (
           <Timed model={model} index={index} size={size} shift={shift} chords={chords} />
         ) : (

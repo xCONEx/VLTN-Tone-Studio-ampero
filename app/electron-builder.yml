@@ -3,13 +3,13 @@
 # Releases: .github/workflows/release.yml builds every OS on a push to main and publishes v<version>.
 # This fork (Hotone Ampero support) installs next to the original app instead of replacing it: its own id, name and data folder.
 appId: app.vltntonestudio.ampero
-productName: VLTN Tone Studio Ampero
+productName: HTN Tone Studio
 extraMetadata:
   name: vltn-tone-studio-ampero
-  productName: VLTN Tone Studio Ampero
+  productName: HTN Tone Studio
 copyright: Copyright © 2026 VLTN Tone Studio contributors
 # No spaces: GitHub turns them into dots in release asset names.
-artifactName: vltn-tone-studio-${version}-${arch}.${ext}
+artifactName: htn-tone-studio-${version}-${arch}.${ext}
 
 directories:
   output: dist
@@ -109,4 +109,4 @@ mac:
     # The capture editor auditions NAM captures through the audio interface input (audio only).
     NSMicrophoneUsageDescription: Tone Studio plays your guitar through NAM captures in the capture editor.
 dmg:
-  title: VLTN Tone Studio Ampero
+  title: HTN Tone Studio

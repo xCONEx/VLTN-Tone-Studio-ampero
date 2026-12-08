@@ -23,7 +23,7 @@ import { AmperoRig } from "@/screens/ampero/AmperoRig";
 import { AmperoStage } from "@/screens/ampero/AmperoStage";
 import { UnsavedDialog } from "@/screens/ampero/UnsavedDialog";
 import { setAmperoSource, useAmpero } from "@/state/ampero";
-import { usePedalMode } from "@/state/pedal-mode";
+import { usePedalMode, VALETON_ENABLED } from "@/state/pedal-mode";
 import { StageMode } from "@/screens/setlist/StageMode";
 
 // Everything but the two Rigs is loaded when first shown, so the window opens without parsing every screen.
@@ -126,13 +126,13 @@ function useLaunchParams() {
         setAmperoSource(simulatedAmpero());
         return useAmpero.getState().connect();
       });
-    } else if (mock !== null) {
+    } else if (mock !== null && VALETON_ENABLED) {
       usePedalMode.getState().setMode("valeton");
       void useDevice.getState().connect("mock", { mockDevice: isDeviceKey(mock) ? mock : DEFAULT_DEVICE }).catch(() => {});
     } else if (isElectron) {
       // Look for the Hotone Ampero first. When none is plugged in, connect the Valeton pedal like before and show that family.
       void useAmpero.getState().autoConnect().then((found) => {
-        if (found) return usePedalMode.getState().setMode("ampero");
+        if (found || !VALETON_ENABLED) return usePedalMode.getState().setMode("ampero");
         return useDevice.getState().connect("webmidi").then(() => {
           usePedalMode.getState().setMode("valeton");
           useAmpero.getState().stopAuto();

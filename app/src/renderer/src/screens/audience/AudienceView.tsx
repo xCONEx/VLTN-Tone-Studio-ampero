@@ -20,7 +20,7 @@ export function AudienceView() {
     return (
       <Screen rotation={model.rotation}>
         <div className="flex h-full items-center justify-center">
-          <p className="text-[9vmin] font-semibold tracking-wide text-silkscreen-3">VLTN Tone Studio</p>
+          <p className="text-[9vmin] font-semibold tracking-wide text-silkscreen-3">HTN Tone Studio</p>
         </div>
       </Screen>
     );

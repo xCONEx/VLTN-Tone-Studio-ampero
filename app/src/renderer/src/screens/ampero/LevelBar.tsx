@@ -73,7 +73,7 @@ export function LevelBar() {
       <div className="flex items-center gap-2">
         <span className="w-6 text-xs font-medium">In</span>
         <Meter name="Input" audio={audio} first={choice.input} />
-        {audio && !audio.channels[choice.input] && <span className="text-[11px] text-silkscreen-3" title={`The computer gets ${audio.channels.length} USB channel(s) from the pedal`}>not in this USB audio</span>}
+        {audio && !audio.channels[choice.input] && <span className="text-[11px] text-silkscreen-3" title={`The app gets only ${audio.channels.length} of the pedal's USB channels, and the dry input is not among them`}>not available yet</span>}
         {pick("Input", choice.input, (input) => update({ input }))}
       </div>
       <label className="flex min-w-[16rem] flex-1 items-center gap-3 text-xs">
