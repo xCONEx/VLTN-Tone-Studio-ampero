@@ -2,6 +2,11 @@
 
 All notable changes to VLTN Tone Studio. Versions match `app/package.json` and the GitHub Releases. The release workflow copies the section of the version it publishes into the release notes.
 
+## [1.1.0-ampero.15] - 2026-12-07
+
+### Added
+- **Setlists for MIDI foot controllers** (Setlist screen): a [Chocolate Studio](https://github.com/matheus3301/chocolate-studio) project for the M-VAVE Chocolate Plus (switches A–D in groups of four, up to 32 patches, each sending Bank Select and Program Change), checked with Chocolate Studio's own validator; and a plain MIDI map to set up any controller by hand. Not yet tried on a controller. BFMIDI and Guerrilha Pedais files are not made: their formats are not documented.
+
 ## [1.1.0-ampero.14] - 2026-12-07
 
 ### Added

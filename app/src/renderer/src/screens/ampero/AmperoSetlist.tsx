@@ -2,6 +2,7 @@ import { useState } from "react";
 import { amperoDrift, useAmperoSetlists } from "@/state/ampero-setlists";
 import { useAmpero } from "@/state/ampero";
 import { indexOfSlot } from "@/screens/setlist/setlist";
+import { ControllerExport } from "./ControllerExport";
 
 const label = (slot: number) => String(slot + 1).padStart(3, "0");
 
@@ -106,6 +107,7 @@ export function AmperoSetlist() {
                   })}
                 </ol>
               )}
+              <ControllerExport name={list.name} patches={list.items.map((i) => ({ slot: i.slot, name: i.name }))} />
             </>
           )}
         </section>

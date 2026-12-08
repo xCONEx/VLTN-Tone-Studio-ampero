@@ -27,3 +27,5 @@ ampero2-com-re (MIT License, Copyright (c) 2026 dtnprt):
 Ampero, Hotone and the effect names and pictures made from Hotone's editor are property of Changsha Hotone Audio Co., Ltd. This is an
 independent project, not affiliated with or endorsed by Hotone. Hotone's material is not part of the source code: it is generated on
 the user's computer from their own installation of the editor.
+
+`controllers.ts` writes projects in the format of Chocolate Studio by Matheus Monteiro and contributors (MIT, github.com/matheus3301/chocolate-studio). No code of it is included.
