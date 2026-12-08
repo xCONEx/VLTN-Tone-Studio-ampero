@@ -2,6 +2,11 @@
 
 All notable changes to VLTN Tone Studio. Versions match `app/package.json` and the GitHub Releases. The release workflow copies the section of the version it publishes into the release notes.
 
+## [1.1.0-ampero.14] - 2026-12-07
+
+### Added
+- **The global EQ as a curve**, like Hotone's editor: drag a point to move a band's frequency and gain. The value goes to the pedal when the point is let go, and is read back. The curve is drawn by the app from the values, close to the pedal's own filters.
+
 ## [1.1.0-ampero.13] - 2026-12-07
 
 ### Added

@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { EQ_BANDS, EQ_RANGES, EQ_VOLUME, eqKind } from "@/ampero/lib/eq.mjs";
 import { useAmpero } from "@/state/ampero";
+import { EqGraph } from "./EqGraph";
 
 export function GlobalEq() {
   const s = useAmpero(useShallow((st) => ({ ready: st.status === "ready", eq: st.eq, busy: st.globalsBusy, error: st.globalsError, load: st.loadEq, set: st.setEq })));
@@ -27,6 +28,8 @@ export function GlobalEq() {
         <input type="checkbox" checked={eq.on} disabled={s.busy} onChange={(e) => void s.set(-1, e.target.checked ? 1 : 0)} />
         Global EQ on
       </label>
+      <EqGraph values={eq.values} on={eq.on} disabled={s.busy} set={s.set} />
+      <p className="text-xs text-silkscreen-3">Drag a point to move a band. The curve is drawn by the app from the values, close to what the pedal does.</p>
       <table className="w-fit text-xs">
         <thead className="text-silkscreen-3">
           <tr><th className="pr-4 text-left font-normal">Band</th><th className="font-normal">On</th><th className="font-normal">Freq (Hz)</th><th className="font-normal">Q</th><th className="font-normal">Gain (dB)</th></tr>
