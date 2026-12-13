@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HTN Tone Studio</title>
+<meta name="claude:search" content="Landing page em português do HTN Tone Studio, um editor de presets para a pedaleira Hotone Ampero II Stomp. Tem uma pedaleira interativa em que se liga pedais, gira knobs, toca um acorde simulado, troca cenas e arrasta a ordem da cadeia. Visual escuro de palco com um mascote amplificador amarelo.">
+<meta name="description" content="Editor de presets para a Hotone Ampero II Stomp, no Mac e no Windows.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#inicio"><span class="mark" aria-hidden="true"></span>HTN Tone Studio</a>
+  <nav aria-label="Seções">
+    <a href="#pedais">Pedais</a>
+    <a href="#telas">Telas</a>
+    <a href="#palco">Palco</a>
+    <a class="btn small" href="#baixar">Baixar</a>
+  </nav>
+</header>
+
+<main>
+<section class="hero" id="inicio">
+  <div class="beams" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="hero-txt">
+    <h1><span>Seu timbre,</span><span>na <em>tela grande.</em></span></h1>
+    <p>Edite os presets da Hotone Ampero II Stomp no computador. Gire os knobs, mude a ordem dos pedais, monte as cenas e leve a setlist para o palco.</p>
+    <div class="actions">
+      <a class="btn" href="#baixar">Baixar para Mac e Windows</a>
+      <a class="btn ghost" href="#pedais">Pisar nos pedais</a>
+    </div>
+  </div>
+  <div class="hero-bot">
+    <div class="say">Bora timbrar?</div>
+    <div class="bot" data-bot="working" aria-hidden="true"></div>
+    <div class="floor" aria-hidden="true"></div>
+  </div>
+</section>
+
+<div class="marquee" aria-hidden="true"><div class="track" id="marquee"></div></div>
+
+<section class="board-sec" id="pedais">
+  <div class="head">
+    <h2>Pise. Gire. Escute.</h2>
+    <p>Esta pedaleira funciona aqui na página. Ligue os pedais, arraste os knobs para cima e para baixo e toque um acorde.</p>
+  </div>
+
+  <div class="rack">
+    <div class="rack-bar">
+      <div class="scenes" role="group" aria-label="Cenas">
+        <button type="button" data-scene="0" aria-pressed="false"><b>1</b>Clean</button>
+        <button type="button" data-scene="1" aria-pressed="true"><b>2</b>Drive</button>
+        <button type="button" data-scene="2" aria-pressed="false"><b>3</b>Solo</button>
+      </div>
+      <button type="button" class="btn" id="play">Tocar acorde</button>
+    </div>
+    <div class="board" id="board"></div>
+    <div class="scope"><canvas id="scope" aria-label="Forma de onda do sinal depois dos pedais" role="img"></canvas></div>
+    <p class="fine">Som gerado pelo seu navegador para demonstrar a ideia. Não é o som da Ampero.</p>
+  </div>
+
+  <div class="chain">
+    <h3>Mude a ordem da cadeia</h3>
+    <p>Arraste um bloco para outro lugar. A pedaleira acima acompanha, como no app com a Ampero ligada.</p>
+    <ol id="chain"></ol>
+  </div>
+</section>
+
+<section class="shots" id="telas">
+  <div class="head">
+    <h2>A pedal inteira, sem menu escondido.</h2>
+    <p>As telas abaixo são do app com a pedaleira simulada.</p>
+  </div>
+
+  <article class="shot">
+    <div class="copy">
+      <h3>Rig ao vivo</h3>
+      <p>Cada bloco aparece como um pedal de verdade. O que você muda na tela muda na Ampero na hora, e nada é gravado até você apertar Save.</p>
+      <ul><li>Três cenas por patch</li><li>Medidores de entrada e saída pelo USB</li><li>Afinador na tela</li></ul>
+    </div>
+    <figure class="frame"><img src="img/rig.jpg" alt="Tela Rig com o compressor e o drive do patch" width="1600" height="704" loading="lazy"></figure>
+  </article>
+
+  <article class="shot flip">
+    <div class="copy">
+      <h3>Catálogo desenhado</h3>
+      <p>Procure pelo nome, pelo número ou pelo equipamento que inspirou o modelo. Clique para ouvir antes de decidir.</p>
+      <ul><li>Pedais, cabeçotes e caixas em grade</li><li>Filtros por tipo</li><li>Capturas NAM e IRs com o seu nome</li></ul>
+    </div>
+    <figure class="frame"><img src="img/catalog.jpg" alt="Catálogo de overdrives em grade" width="1600" height="548" loading="lazy"></figure>
+  </article>
+
+  <article class="shot">
+    <div class="copy">
+      <h3>Timbre pronto em um clique</h3>
+      <p>Slash, Worship ambient ou Funk clean. O app monta o patch em um slot vazio, com clean, drive e solo nos footswitches 1, 2 e 3.</p>
+      <div class="presets" role="group" aria-label="Carregar na pedaleira desta página">
+        <button type="button" data-tone="slash">Testar Slash</button>
+        <button type="button" data-tone="worship">Testar Worship</button>
+        <button type="button" data-tone="funk">Testar Funk</button>
+      </div>
+    </div>
+    <figure class="frame"><img src="img/tones.jpg" alt="Tela Create tone com três receitas" width="1600" height="354" loading="lazy"></figure>
+  </article>
+</section>
+
+<section class="stage" id="palco">
+  <div class="head">
+    <h2>Feito para a hora do culto e do show.</h2>
+    <p>Modo palco com nome do patch gigante, cenas nas teclas 1, 2 e 3, setlist inteira à mão e relógio.</p>
+  </div>
+  <figure class="frame wide"><img src="img/stage.jpg" alt="Modo palco com o patch Clean Worship e três cenas" width="1600" height="1000" loading="lazy"></figure>
+
+  <div class="remote">
+    <div class="copy">
+      <h3>O celular vira controle</h3>
+      <p>Leia o QR code e troque de cena e de música pelo celular, na mesma rede Wi-Fi, com PIN. Toque nos botões do celular ao lado: a pedaleira da página responde.</p>
+    </div>
+    <div class="phone">
+      <div class="notch"></div>
+      <small>Cena atual</small>
+      <strong id="phone-now">Drive</strong>
+      <button type="button" data-scene="0" aria-pressed="false">Clean</button>
+      <button type="button" data-scene="1" aria-pressed="true">Drive</button>
+      <button type="button" data-scene="2" aria-pressed="false">Solo</button>
+    </div>
+  </div>
+</section>
+
+<section class="safe">
+  <h2>Sua pedal volta do jeito que foi.</h2>
+  <div class="rules">
+    <div><h3>Copia antes de gravar</h3><p>O slot é salvo no computador, gravado e lido de volta para conferir.</p></div>
+    <div><h3>Nada de firmware</h3><p>O app nunca envia comando de firmware nem de reset de fábrica.</p></div>
+    <div><h3>Arquivos do editor oficial</h3><p>Exporta e importa <code>.prst</code>, com backup de todos os patches em um ZIP.</p></div>
+  </div>
+</section>
+
+<section class="get" id="baixar">
+  <div class="bot mini" data-bot="working" aria-hidden="true"></div>
+  <h2>Plugue o USB e toque.</h2>
+  <p>Versão 1.1.0-ampero.24, beta. Feche o editor oficial da Hotone antes de abrir.</p>
+  <div class="downloads">
+    <a href="https://github.com/xCONEx/VLTN-Tone-Studio-ampero/releases/latest"><b>Mac com chip Apple</b><span>arm64.dmg</span></a>
+    <a href="https://github.com/xCONEx/VLTN-Tone-Studio-ampero/releases/latest"><b>Mac Intel</b><span>x64.dmg</span></a>
+    <a href="https://github.com/xCONEx/VLTN-Tone-Studio-ampero/releases/latest"><b>Windows</b><span>.exe, ainda não testado</span></a>
+  </div>
+  <p class="fine">No Mac, na primeira vez: Ajustes do Sistema › Privacidade e Segurança › Abrir Mesmo Assim.</p>
+</section>
+</main>
+
+<footer>
+  <p>Projeto independente, sem vínculo ou endosso da Hotone. “Hotone” e “Ampero” são marcas da Changsha Hotone Audio Co., Ltd.</p>
+  <p>Baseado no VLTN Tone Studio (GPL-3.0). Mascote com open-bot-avatar (MIT).</p>
+</footer>
+
+<script src="app.js"></script>
+<script src="bot.js"></script>
+</body>
+</html>
