@@ -1,7 +1,7 @@
 {
   "name": "vltn-tone-studio",
   "productName": "VLTN Tone Studio",
-  "version": "1.1.0-ampero.16",
+  "version": "1.1.0-ampero.17",
   "private": true,
   "license": "GPL-3.0-only",
   "description": "Editor and librarian for Valeton GP-5, GP-50, GP-150, GP-180 and GP-200 pedals",
@@ -72,6 +72,7 @@
     "lucide-react": "^1.52.0",
     "neural-amp-modeler-wasm": "^2.0.1",
     "onnxruntime-web": "1.30.0",
+    "open-bot-avatar": "0.5.2",
     "pdfjs-dist": "6.4.299",
     "qrcode": "1.5.4",
     "radix-ui": "^1.7.0",

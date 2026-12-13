@@ -30,7 +30,10 @@ export function ModelButton({ model, code, module, onPick }: Pick<GearProps, "mo
   );
 }
 
-/** A pedal: an enclosure in the model's own colour, its name silk-screened on top, the knobs on the face, then the LED and footswitch. */
+const screw = "absolute size-[7px] rounded-full bg-[radial-gradient(circle_at_35%_30%,#fff,#8d9097_70%,#55585e)] shadow-[0_1px_1px_rgb(0_0_0/0.5)]";
+const jack = "h-2.5 w-7 rounded-t-[4px] bg-[linear-gradient(90deg,#6f727a,#eceef2_35%,#a7aab1_65%,#5d6067)]";
+
+/** A pedal: a painted metal box in the model's own colour, with its jacks and screws, the knobs, the name, the LED and footswitch. */
 export function PedalFace({ width, ...g }: GearProps & { width: number }) {
   const body = useBodyColor(pictureUrl(g.model));
   const name = useModelName(g.code, g.model);
@@ -40,18 +43,23 @@ export function PedalFace({ width, ...g }: GearProps & { width: number }) {
   const knob = Math.max(30, Math.min(46, Math.floor((width - 24) / cols - 16)));
   const style: CSSProperties = {
     width,
-    background: body,
-    boxShadow: `inset 0 1px 0 ${shade(body, 0.22)}, 0 4px 12px rgb(0 0 0 / 0.35)`,
+    // Gloss from the upper left over the paint, and darker edges
+    background: `linear-gradient(118deg, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.04) 38%, rgb(0 0 0 / 0.14)), ${body}`,
+    boxShadow: `inset 0 2px 0 ${shade(body, 0.35)}, inset 2px 0 0 ${shade(body, 0.18)}, inset -2px 0 0 ${shade(body, -0.25)}, inset 0 -4px 0 ${shade(body, -0.35)}, 0 14px 24px rgb(0 0 0 / 0.5)`,
     filter: g.on ? undefined : "saturate(0.55) brightness(0.78)",
   };
   return (
     <div className="flex flex-col items-stretch gap-2.5" style={{ width }}>
       <ModelButton {...g} />
-      <div className="relative flex flex-col items-center gap-2 rounded-2xl px-3 pt-4 pb-4" style={style}>
-        <div className="w-full text-center" style={{ color: ink }}>
-          <h3 className="truncate text-[15px] leading-tight font-semibold">{name}</h3>
-          <p className="truncate text-[11px] opacity-70">{g.model?.c || MODULE_NAMES[g.module]}</p>
+      <div>
+        <div aria-hidden className="flex justify-center gap-6" style={{ filter: style.filter }}>
+          <span className={jack} />
+          <span className={jack} />
         </div>
+        <div className="relative flex flex-col items-center gap-2 rounded-xl px-3 pt-5 pb-4" style={style}>
+          {["top-2 left-2", "top-2 right-2", "bottom-2.5 left-2", "bottom-2.5 right-2"].map((at) => (
+            <span key={at} aria-hidden className={`${screw} ${at}`} />
+          ))}
         {params.length > 0 && (
           <div className="grid w-full justify-items-center gap-x-1 gap-y-2.5" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
             {params.map((k) => (
@@ -59,8 +67,17 @@ export function PedalFace({ width, ...g }: GearProps & { width: number }) {
             ))}
           </div>
         )}
-        <span aria-hidden className={`mt-1 size-2.5 rounded-full ${g.on ? "bg-red-500" : "bg-black/40"}`} />
-        <button type="button" onClick={() => g.onToggle(!g.on)} aria-label={`${nameOf(g.model, g.code)} footswitch`} className="size-11 rounded-full bg-[#c9cbd1] shadow-[inset_0_0_0_4px_#9a9da5,0_2px_4px_rgb(0_0_0/0.4)] active:translate-y-px" />
+        {/* The name, large, as it is printed on a real box */}
+        <div className="mt-1 w-full text-center" style={{ color: ink }}>
+          <h3 className="text-[17px] leading-[1.05] font-extrabold tracking-tight text-balance uppercase italic">{name}</h3>
+          <p className="mt-1 truncate border-t border-current/30 pt-0.5 text-[10px] font-medium tracking-[0.14em] uppercase opacity-75">{g.model?.c || MODULE_NAMES[g.module]}</p>
+        </div>
+        <span aria-hidden className={`mt-1 size-2.5 rounded-full shadow-[0_0_0_2px_rgb(0_0_0/0.35)] ${g.on ? "bg-[radial-gradient(circle_at_35%_30%,#ffd0d0,#ff2d2d_60%)] shadow-[0_0_8px_2px_rgb(255_60_60/0.75)]" : "bg-black/40"}`} />
+        {/* Footswitch: the hex nut, then the chrome cap */}
+        <span className="grid size-14 place-items-center bg-[linear-gradient(150deg,#e8eaee,#7c7f87)] [clip-path:polygon(25%_4%,75%_4%,100%_50%,75%_96%,25%_96%,0_50%)]">
+          <button type="button" onClick={() => g.onToggle(!g.on)} aria-label={`${nameOf(g.model, g.code)} footswitch`} className="size-10 rounded-full bg-[radial-gradient(circle_at_36%_30%,#fff,#c6c9cf_45%,#6f727a)] shadow-[0_3px_4px_rgb(0_0_0/0.5),inset_0_0_0_1px_rgb(0_0_0/0.25)] active:translate-y-px" />
+        </span>
+        </div>
       </div>
       <div className="self-center">
         <Switch label={`${MODULE_NAMES[g.module]} ${g.on ? "on" : "off"}`} on={g.on} onChange={g.onToggle} />

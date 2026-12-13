@@ -2,6 +2,7 @@ import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } fro
 import { catalogSource, modelByCode, pictureUrl, searchModels } from "@/ampero/catalog";
 import { displayName, useAliases, useModelName } from "@/ampero/names";
 import { LevelBar } from "./LevelBar";
+import { BotLoader } from "./BotLoader";
 import { ModelPicker } from "./ModelPicker";
 import { PatchSettings } from "./PatchSettings";
 import { ampOf, chainOf, moduleColor, MODULE_NAMES, type ChainGroup, type ChainSlot } from "@/ampero/chain";
@@ -147,6 +148,7 @@ function NotReady() {
   const connect = useAmpero((s) => s.connect);
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
+      <BotLoader busy={status === "connecting" || status === "reading"} />
       <h1 className="text-2xl font-semibold">Ampero II Stomp</h1>
       <p className="max-w-md text-silkscreen-3">
         {status === "connecting" || status === "reading" ? "Reading the pedal…" : error ?? "Plug the pedal in by USB and close Hotone's editor. Tone Studio connects by itself."}

@@ -1,4 +1,3 @@
-import { Cable } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { host } from "@/host";
 import { PresetSwitcher } from "./PresetSwitcher";
@@ -29,9 +28,7 @@ export function TitleBar({ className }: { className?: string }) {
       style={{ paddingRight: "calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw) + 16px)" }}
     >
       <div className="flex min-w-0 items-center gap-[9px]">
-        <span className="grid size-[22px] place-items-center text-silkscreen" aria-hidden>
-          <Cable className="size-3.5" strokeWidth={2.25} />
-        </span>
+        <img src="./bot.png" alt="" className="size-[26px]" />
         <b className="truncate whitespace-nowrap text-[15px] font-semibold tracking-[-0.01em] max-[900px]:hidden">HTN Tone Studio</b>
       </div>
       {mode === "ampero" ? <AmperoPresetSwitcher /> : <PresetSwitcher />}

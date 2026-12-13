@@ -2,6 +2,15 @@
 
 All notable changes to VLTN Tone Studio. Versions match `app/package.json` and the GitHub Releases. The release workflow copies the section of the version it publishes into the release notes.
 
+## [1.1.0-ampero.17] - 2026-12-12
+
+### Added
+- A mascot, a furry amplifier head ([Open Bot Avatar](https://github.com/DominikScholz/open-bot-avatar), MIT): the new app icon, the picture at start-up and by the app's name, and an animated one while the app reads the pedal.
+- A designed installer window on the Mac, with what to do when the Mac blocks the app the first time.
+
+### Changed
+- Pedals on the Rig look like metal boxes: jacks, screws, turned metal knobs, a large printed name and a chrome footswitch.
+
 ## [1.1.0-ampero.16] - 2026-12-12
 
 ### Added

@@ -29,3 +29,5 @@ independent project, not affiliated with or endorsed by Hotone. Hotone's materia
 the user's computer from their own installation of the editor.
 
 `controllers.ts` writes projects in the format of Chocolate Studio by Matheus Monteiro and contributors (MIT, github.com/matheus3301/chocolate-studio). No code of it is included.
+
+The mascot (`bot.ts`) is drawn by the `open-bot-avatar` package by Dominik Scholz (MIT, github.com/DominikScholz/open-bot-avatar), with its `fluffy` material.

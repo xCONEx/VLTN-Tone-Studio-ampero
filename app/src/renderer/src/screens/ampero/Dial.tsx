@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useId, useRef } from "react";
 
 interface DialProps {
   label: string;
@@ -24,6 +24,7 @@ export function Dial({ label, value, min, max, step, def, size = 44, display, in
   const angle = -SWEEP / 2 + turn * SWEEP;
   const snap = (v: number) => Math.min(max, Math.max(min, Math.round((v - min) / (step || 1)) * (step || 1) + min));
   const r = size / 2;
+  const metal = useId();
   const arc = (from: number, to: number, radius: number) => {
     const p = (a: number) => [r + radius * Math.sin((a * Math.PI) / 180), r - radius * Math.cos((a * Math.PI) / 180)];
     const [x1, y1] = p(from);
@@ -61,8 +62,18 @@ export function Dial({ label, value, min, max, step, def, size = 44, display, in
       >
         <path d={arc(-SWEEP / 2, SWEEP / 2, r - 2)} fill="none" stroke="currentColor" strokeOpacity={0.22} strokeWidth={2.5} strokeLinecap="round" />
         {turn > 0 && <path d={arc(-SWEEP / 2, angle, r - 2)} fill="none" stroke="currentColor" strokeWidth={2.5} strokeLinecap="round" />}
-        <circle cx={r} cy={r} r={r - 7} fill="#19191b" stroke="rgb(255 255 255 / 0.35)" />
-        <line x1={r} y1={r} x2={r + (r - 9) * Math.sin((angle * Math.PI) / 180)} y2={r - (r - 9) * Math.cos((angle * Math.PI) / 180)} stroke="white" strokeWidth={2} strokeLinecap="round" />
+        {/* A turned metal cap, lit from the upper left */}
+        <defs>
+          <radialGradient id={metal} cx="35%" cy="28%" r="80%">
+            <stop offset="0" stopColor="#fdfdfd" />
+            <stop offset="0.5" stopColor="#c3c6cc" />
+            <stop offset="1" stopColor="#6d7077" />
+          </radialGradient>
+        </defs>
+        <circle cx={r} cy={r + 1.5} r={r - 6} fill="rgb(0 0 0 / 0.45)" />
+        <circle cx={r} cy={r} r={r - 6} fill={`url(#${metal})`} stroke="rgb(0 0 0 / 0.45)" />
+        <circle cx={r} cy={r} r={r - 9} fill={`url(#${metal})`} stroke="rgb(255 255 255 / 0.55)" strokeWidth={0.75} />
+        <line x1={r} y1={r} x2={r + (r - 9) * Math.sin((angle * Math.PI) / 180)} y2={r - (r - 9) * Math.cos((angle * Math.PI) / 180)} stroke="#141416" strokeWidth={2.5} strokeLinecap="round" />
       </svg>
       <span className="max-w-full truncate text-[10px] font-medium opacity-80">{label}</span>
     </div>
