@@ -1,6 +1,6 @@
 // Levels of the pedal's USB audio, read from the sound it sends to the computer. This asks the pedal nothing over MIDI.
 import { host } from "@/host";
-import type { LevelsApi } from "@shared/host/levels";
+import { waveRate, type LevelsApi } from "@shared/host/levels";
 /** The bottom of the meter, in dB below full scale */
 export const FLOOR_DB = -60;
 
@@ -23,15 +23,17 @@ export const meterPosition = (db: number) => Math.max(0, Math.min(1, 1 - db / FL
 export interface PedalAudio {
   /** One reader per USB channel the system gives: the peak since the last call, in dBFS */
   channels: (() => number)[];
+  /** The latest third of a second of the channel asked for with `wave`; only the native reader has it */
+  wave?: () => { samples: Float32Array; rate: number };
   close(): void;
 }
 
 /** Every channel through the desktop app's native reader, when it has one; otherwise the browser's two channels. */
-export async function openPedalAudio(): Promise<PedalAudio> {
+export async function openPedalAudio(wave?: number): Promise<PedalAudio> {
   const native = host.levels;
   if (native) {
     try {
-      return await openNativeLevels(native);
+      return await openNativeLevels(native, wave);
     } catch {
       /* the browser's two channels below */
     }
@@ -39,8 +41,17 @@ export async function openPedalAudio(): Promise<PedalAudio> {
   return openBrowserAudio();
 }
 
-async function openNativeLevels(api: LevelsApi): Promise<PedalAudio> {
-  const input = await api.start("Ampero");
+async function openNativeLevels(api: LevelsApi, wave?: number): Promise<PedalAudio> {
+  const input = await api.start("Ampero", wave);
+  const sound = new Float32Array(4096);
+  const offWave =
+    wave === undefined
+      ? null
+      : api.onWave((samples) => {
+          const n = Math.min(samples.length, sound.length);
+          sound.copyWithin(0, n);
+          sound.set(samples.slice(-n), sound.length - n);
+        });
   // Each channel keeps the highest peak until the meter reads it
   const held = new Array<number>(input.channels).fill(0);
   const off = api.onLevels((peaks) => peaks.forEach((p, i) => i < held.length && (held[i] = Math.max(held[i], p))));
@@ -50,8 +61,10 @@ async function openNativeLevels(api: LevelsApi): Promise<PedalAudio> {
       held[i] = 0;
       return p <= 0 ? FLOOR_DB : Math.max(FLOOR_DB, 20 * Math.log10(p));
     }),
+    wave: offWave ? () => ({ samples: sound, rate: waveRate(input.rate) }) : undefined,
     close() {
       off();
+      offWave?.();
       void api.stop().catch(() => {});
     },
   };

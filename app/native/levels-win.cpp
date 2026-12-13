@@ -2,6 +2,7 @@
 // as the first argument (default "Ampero") with every channel Windows gives for it, and prints the same lines as levels-mac.c:
 //   ready <device name> <channels> <sample rate>
 //   L <peak ch1> <peak ch2> ...          (linear, 0..1)
+//   W <sample> <sample> ...              (only with a channel number as the second argument: the tuner's sound)
 // It only reads. It stops when its standard input closes (the app quit) or on an error, which it prints as "error <text>".
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
@@ -11,6 +12,7 @@
 #include <functiondiscoverykeys_devpkey.h>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <cwchar>
 #include <cwctype>
@@ -98,6 +100,11 @@ int main(int argc, char **argv) {
   fflush(stdout);
   CreateThread(nullptr, 0, watchStdin, nullptr, 0, nullptr);
   float peak[MAX_CH] = {0};
+  const int waveCh = argc > 2 ? atoi(argv[2]) : -1;
+  const UINT32 factor = fmt->nSamplesPerSec > 18000 ? (fmt->nSamplesPerSec + 6000) / 12000 : 1;
+  static float wave[8192];
+  UINT32 waved = 0, summed = 0;
+  float sum = 0;
   for (;;) {
     Sleep(33);
     UINT32 packet = 0;
@@ -114,6 +121,17 @@ int main(int argc, char **argv) {
             if (v > peak[c]) peak[c] = v;
           }
       }
+      if (waveCh >= 0 && waveCh < channels) {
+        const float *s = (const float *)data;
+        for (UINT32 f = 0; f < frames; f++) {
+          sum += (flags & AUDCLNT_BUFFERFLAGS_SILENT) ? 0 : s[f * fmt->nChannels + waveCh];
+          if (++summed == factor) {
+            if (waved < 8192) wave[waved++] = sum / factor;
+            sum = 0;
+            summed = 0;
+          }
+        }
+      }
       capture->ReleaseBuffer(frames);
     }
     printf("L");
@@ -122,6 +140,12 @@ int main(int argc, char **argv) {
       peak[c] = 0;
     }
     printf("\n");
+    if (waved) {
+      printf("W");
+      for (UINT32 i = 0; i < waved; i++) printf(" %d", (int)((wave[i] > 1 ? 1 : wave[i] < -1 ? -1 : wave[i]) * 32767));
+      printf("\n");
+      waved = 0;
+    }
     if (fflush(stdout) != 0) return 0;
   }
 }

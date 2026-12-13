@@ -2,6 +2,8 @@
 // (default "Ampero") with every channel it has, and prints the peak of each channel about 30 times a second:
 //   ready <device name> <channels> <sample rate>
 //   L <peak ch1> <peak ch2> ...          (linear, 0..1)
+// With a channel number (0-based) as the second argument it also prints that channel's sound, for the tuner, averaged down to about 12 kHz:
+//   W <sample> <sample> ...              (16-bit integers)
 // It only reads. It stops when its standard input closes (the app quit) or on an error, which it prints as "error <text>".
 #include <CoreAudio/CoreAudio.h>
 #include <math.h>
@@ -16,6 +18,10 @@
 static float peak[MAX_CH];
 static UInt32 channels;
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
+#define WAVE_MAX 8192
+static int waveCh = -1;
+static UInt32 factor = 1, summed, waved;
+static float sum, wave[WAVE_MAX];
 
 static OSStatus onInput(AudioObjectID dev, const AudioTimeStamp *now, const AudioBufferList *in, const AudioTimeStamp *inTime, AudioBufferList *out, const AudioTimeStamp *outTime, void *ref) {
   pthread_mutex_lock(&lock);
@@ -28,6 +34,15 @@ static OSStatus onInput(AudioObjectID dev, const AudioTimeStamp *now, const Audi
       for (UInt32 f = 0; f < frames; f++) {
         float v = fabsf(s[f * n + c]);
         if (v > peak[ch + c]) peak[ch + c] = v;
+      }
+    if (waveCh >= (int)ch && waveCh < (int)(ch + n))
+      for (UInt32 f = 0; f < frames; f++) {
+        sum += s[f * n + (waveCh - ch)];
+        if (++summed == factor) {
+          if (waved < WAVE_MAX) wave[waved++] = sum / factor;
+          sum = 0;
+          summed = 0;
+        }
       }
     ch += n;
   }
@@ -84,6 +99,8 @@ int main(int argc, char **argv) {
   AudioObjectPropertyAddress r = {kAudioDevicePropertyNominalSampleRate, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain};
   UInt32 rs = sizeof rate;
   AudioObjectGetPropertyData(found, &r, 0, NULL, &rs, &rate);
+  waveCh = argc > 2 ? atoi(argv[2]) : -1;
+  factor = rate > 18000 ? (UInt32)(rate / 12000 + 0.5) : 1;
   AudioDeviceIOProcID proc = NULL;
   OSStatus st = AudioDeviceCreateIOProcID(found, onInput, NULL, &proc);
   if (st == noErr) st = AudioDeviceStart(found, proc);
@@ -103,8 +120,14 @@ int main(int argc, char **argv) {
       printf(" %.5f", peak[c]);
       peak[c] = 0;
     }
-    pthread_mutex_unlock(&lock);
     printf("\n");
+    if (waved) {
+      printf("W");
+      for (UInt32 i = 0; i < waved; i++) printf(" %d", (int)(fmaxf(-1, fminf(1, wave[i])) * 32767));
+      printf("\n");
+      waved = 0;
+    }
+    pthread_mutex_unlock(&lock);
     if (fflush(stdout) != 0) return 0;
   }
 }

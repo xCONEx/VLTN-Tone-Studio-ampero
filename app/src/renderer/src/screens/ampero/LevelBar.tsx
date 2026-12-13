@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { FLOOR_DB, isClip, meterPosition, openPedalAudio, type PedalAudio } from "@/ampero/levels";
 import { useAmpero } from "@/state/ampero";
+import { Tuner } from "./Tuner";
 
 // v2: the dry input is on USB 7/8 (measured on a real Ampero II Stomp: 1/2 and 3/4 carry the processed output)
 const KEY = "ampero.meters.v2";
@@ -29,6 +30,13 @@ export function LevelBar() {
   const [choice, setChoice] = useState<Choice>(stored);
   const [audio, setAudio] = useState<PedalAudio | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [tuning, setTuning] = useState(false);
+  const pedalTuner = useAmpero((s) => s.pedalTuner);
+  const setPedalTuner = useAmpero((s) => s.setPedalTuner);
+  const ready = useAmpero((s) => s.status === "ready");
+  // The tuner listens to the first channel of the input pair (the dry guitar)
+  const wave = tuning ? choice.input : undefined;
+  const listening = choice.on || tuning;
   const update = (next: Partial<Choice>) => {
     const made = { ...choice, ...next };
     setChoice(made);
@@ -40,11 +48,11 @@ export function LevelBar() {
   };
 
   useEffect(() => {
-    if (!choice.on) return;
+    if (!listening) return;
     let alive = true;
     let opened: PedalAudio | null = null;
     setError(null);
-    openPedalAudio().then(
+    openPedalAudio(wave).then(
       (a) => {
         if (!alive) return a.close();
         opened = a;
@@ -57,7 +65,7 @@ export function LevelBar() {
       opened?.close();
       setAudio(null);
     };
-  }, [choice.on]);
+  }, [listening, wave]);
 
   const pairs = audio ? Array.from({ length: Math.ceil(audio.channels.length / 2) }, (_, i) => 2 * i) : [];
   const pick = (label: string, value: number, change: (v: number) => void) =>
@@ -90,8 +98,15 @@ export function LevelBar() {
       <button type="button" aria-pressed={choice.on} onClick={() => update({ on: !choice.on })} className="rounded-md bg-white/8 px-2.5 py-1 text-xs hover:bg-white/15">
         {choice.on ? "Meters off" : "Meters on"}
       </button>
-      {choice.on && !audio && !error && <p role="status" className="w-full text-xs text-silkscreen-3">Opening the pedal's audio. If macOS asks for the microphone, allow it.</p>}
-      {choice.on && error && <p role="alert" className="w-full text-xs text-led-warn">{error}</p>}
+      <button type="button" aria-pressed={tuning} onClick={() => setTuning(!tuning)} title="Tune on this screen, listening to the guitar over USB" className="rounded-md bg-white/8 px-2.5 py-1 text-xs hover:bg-white/15 aria-pressed:bg-white/25">
+        Tuner
+      </button>
+      <button type="button" aria-pressed={pedalTuner} disabled={!ready} onClick={() => setPedalTuner(!pedalTuner)} title="Open or close the tuner on the pedal itself" className="rounded-md bg-white/8 px-2.5 py-1 text-xs hover:bg-white/15 disabled:opacity-40 aria-pressed:bg-white/25">
+        Pedal tuner
+      </button>
+      {listening && !audio && !error && <p role="status" className="w-full text-xs text-silkscreen-3">Opening the pedal's audio. If macOS asks for the microphone, allow it.</p>}
+      {listening && error && <p role="alert" className="w-full text-xs text-led-warn">{error}</p>}
+      {tuning && audio && <Tuner audio={audio} />}
     </section>
   );
 }

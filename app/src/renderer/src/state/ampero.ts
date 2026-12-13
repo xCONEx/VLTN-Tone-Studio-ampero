@@ -150,6 +150,9 @@ export interface AmperoState {
   setParam(sid: number, paramId: number, value: number): void;
   /** Patch volume of the scene being played (live) */
   setVolume(volume: number): void;
+  /** The pedal's own tuner was opened from here */
+  pedalTuner: boolean;
+  setPedalTuner(on: boolean): void;
 }
 
 let session: AmperoSession | null = null;
@@ -717,7 +720,7 @@ export const useAmpero = create<AmperoState>((set, get) => {
         const idx = await s.currentIndex(true);
         set({ names: await s.names(true), summaries: loadCache() });
         await load(s, idx, { keep: unsaved === idx });
-        set({ status: "ready" });
+        set({ status: "ready", pedalTuner: false });
         // Names of the loaded IRs and NAM models, after the screens are up. Without an answer the catalog names stay.
         void s.userNames().then((names) => session === s && useAliases.getState().fromPedal(names)).catch(() => {});
         s.subscribe((e) => {
@@ -727,7 +730,7 @@ export const useAmpero = create<AmperoState>((set, get) => {
             session = null;
             intent++;
             if (pollTimer) clearInterval(pollTimer);
-            set({ status: "error", loading: false, swapping: false, error: "The Ampero was unplugged. Looking for it again…" });
+            set({ status: "error", pedalTuner: false, loading: false, swapping: false, error: "The Ampero was unplugged. Looking for it again…" });
           } else if (e.type === "program") {
             setTimeout(() => void poll(true), 60);
           } else if (e.type === "scene") {
@@ -850,6 +853,13 @@ export const useAmpero = create<AmperoState>((set, get) => {
       markEdited({ ...patch, onoff });
       lastOwnWrite = Date.now();
       s.setBlock(position, on).catch(failFor(s));
+    },
+
+    pedalTuner: false,
+    setPedalTuner(on) {
+      if (!session || get().status !== "ready") return;
+      set({ pedalTuner: on });
+      session.setTuner(on).catch(failFor(session));
     },
 
     setVolume(volume) {

@@ -366,6 +366,13 @@ export class AmperoSession {
     });
   }
 
+  /** The pedal's own tuner, open or closed: Control Change 60. Nothing is saved. */
+  setTuner(on) {
+    return this.#fast(async () => {
+      this.output.send([0xb0 | (this.channel - 1), 60, on ? 127 : 0]);
+    });
+  }
+
   close() {
     this.closed = true;
     this.input.onmidimessage = null;

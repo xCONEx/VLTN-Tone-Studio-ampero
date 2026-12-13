@@ -29,6 +29,7 @@ export class AmperoSession {
   setParam(sid: number, paramId: number, value: number): Promise<void>;
   setVolume(scene: number, volume: number): Promise<void>;
   setBlock(position: number, on: boolean): Promise<void>;
+  setTuner(on: boolean): Promise<void>;
   subscribe(listener: (e: AmperoEvent) => void): () => void;
   close(): void;
 }

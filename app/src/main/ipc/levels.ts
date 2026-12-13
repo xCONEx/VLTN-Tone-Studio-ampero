@@ -21,12 +21,13 @@ function stop(): void {
 }
 
 export function registerLevelsIpc(getWindow: () => BrowserWindow | null): () => void {
-  handle("levels:start", (_e, match: unknown): Promise<LevelsInput> => {
+  handle("levels:start", (_e, match: unknown, wave: unknown): Promise<LevelsInput> => {
     if (typeof match !== "string" || !/^[\w .-]{1,40}$/.test(match)) throw new HostError("invalid", "Bad device name");
+    if (wave !== undefined && !(Number.isInteger(wave) && (wave as number) >= 0 && (wave as number) < 64)) throw new HostError("invalid", "Bad channel");
     const path = helperPath();
     if ((process.platform !== "darwin" && process.platform !== "win32") || !existsSync(path)) throw new HostError("unsupported", "Reading every USB channel is not available on this computer.");
     stop();
-    const proc = spawn(path, [match], { stdio: ["pipe", "pipe", "ignore"], windowsHide: true });
+    const proc = spawn(path, wave === undefined ? [match] : [match, String(wave)], { stdio: ["pipe", "pipe", "ignore"], windowsHide: true });
     child = proc;
     return new Promise((resolve, reject) => {
       let ready = false;
@@ -34,6 +35,7 @@ export function registerLevelsIpc(getWindow: () => BrowserWindow | null): () => 
         const got = parseLevelsLine(line);
         if (!got) return;
         if (got.kind === "levels") sendTo(getWindow, "levels:data", got.peaks);
+        else if (got.kind === "wave") sendTo(getWindow, "levels:wave", got.samples);
         else if (got.kind === "ready") {
           ready = true;
           logMain("Event", `Level reader on ${got.input.name}, ${got.input.channels} channels`);

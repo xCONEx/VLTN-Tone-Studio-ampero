@@ -263,7 +263,8 @@ app.whenReady().then(async () => {
   // WebMIDI with SysEx in the renderer (src/renderer/src/gp5/), plus audio-only capture for the capture editor's
   // NAM audition (audio interface input). Nothing else is granted; video is always denied.
   // Only our own pages get them (isOwnRenderer): the default session is shared with anything else that loads there.
-  const allowed = new Set(["midi", "midiSysex"]);
+  // Writing text to the clipboard ("Copy diagnostics") is granted too; reading it is not.
+  const allowed = new Set(["midi", "midiSysex", "clipboard-sanitized-write"]);
   const devUrl = process.env.ELECTRON_RENDERER_URL;
   session.defaultSession.setPermissionRequestHandler((wc, permission, cb, details) => {
     if (isAudienceContents(wc) || !isOwnRenderer(details.requestingUrl, devUrl)) return cb(false);

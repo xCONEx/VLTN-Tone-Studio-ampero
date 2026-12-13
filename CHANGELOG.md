@@ -2,6 +2,16 @@
 
 All notable changes to VLTN Tone Studio. Versions match `app/package.json` and the GitHub Releases. The release workflow copies the section of the version it publishes into the release notes.
 
+## [1.1.0-ampero.16] - 2026-12-12
+
+### Added
+- **On-screen tuner** (Rig, level bar): the note, the cents and the frequency of the dry guitar, read from the pedal's USB audio by the app's native reader (Mac and Windows). It asks the pedal nothing. Not yet tried with a guitar playing.
+- **Pedal tuner** button: opens and closes the pedal's own tuner (MIDI Control Change 60).
+- **Copy diagnostics** (Device screen): versions, system, connection and checks as text, to paste in a problem report. No patch names.
+
+### Fixed
+- Copying text to the clipboard was refused by the app.
+
 ## [1.1.0-ampero.15] - 2026-12-07
 
 ### Added

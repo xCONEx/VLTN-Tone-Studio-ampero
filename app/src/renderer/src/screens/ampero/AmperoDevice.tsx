@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { addBackup, downloadPrst, fromBase64, parseExport, removeBackup } from "@/ampero/backups";
 import { presetOfDump } from "@/ampero/lib/files.mjs";
+import { diagnosticsText } from "@/ampero/diagnostics";
+import { host } from "@/host";
 import { InstallPack } from "./InstallPack";
 import { PatchMidi } from "./PatchMidi";
 import { PedalSettings } from "./PedalSettings";
@@ -25,6 +27,26 @@ export function AmperoDevice() {
     { name: "Ampero port", ok: found || ready, detail: found || ready ? `Found ${s.port || ports.find((p) => PORT_RE.test(p))}` : `No Ampero port. Visible ports: ${ports.join(", ") || "none"}`, hint: "Use a data cable, plug it straight into the computer, and switch the pedal on." },
     { name: "The pedal answers", ok: ready ? true : s.status === "error" ? false : null, detail: ready ? `Firmware ${s.firmware}, ${s.names.length} slots` : (s.error ?? "Waiting…"), hint: "Close Hotone's Ampero editor: only one app can talk to the pedal at a time." },
   ];
+  const [copied, setCopied] = useState<string | null>(null);
+  const copy = async () => {
+    const text = diagnosticsText({
+      app: await host.app.version().catch(() => "unknown"),
+      system: `${host.platform}, ${navigator.userAgent}`,
+      status: s.status,
+      error: s.error,
+      port: s.port,
+      ports,
+      firmware: s.firmware,
+      slots: s.names.length,
+      checks,
+    });
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied("Copied. Paste it in your message.");
+    } catch {
+      setCopied("Could not copy. Select the text of the checks instead.");
+    }
+  };
   return (
     <main className="flex h-full min-h-0 flex-col gap-4 overflow-auto px-7 pb-4 text-sm" data-testid="ampero-device">
       <header className="flex items-center gap-4">
@@ -50,7 +72,14 @@ export function AmperoDevice() {
       </section>
 
       <section className="glass-float rounded-2xl p-5" aria-label="Diagnostics">
-        <h2 className="mb-3 text-lg font-semibold">Diagnostics</h2>
+        <div className="mb-3 flex flex-wrap items-center gap-3">
+          <h2 className="text-lg font-semibold">Diagnostics</h2>
+          <span className="flex-1" />
+          {copied && <span role="status" className="text-xs text-silkscreen-2">{copied}</span>}
+          <button type="button" onClick={() => void copy()} className="rounded-pill bg-white/10 px-3 py-1 hover:bg-white/20">
+            Copy diagnostics
+          </button>
+        </div>
         <ul className="flex flex-col divide-y divide-white/10">
           {checks.map((c) => (
             <li key={c.name} className="grid grid-cols-[1.5rem_11rem_1fr] gap-3 py-3">
