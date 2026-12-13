@@ -143,18 +143,20 @@ function move(li, to) {
   wire();
 }
 
-/* ---------- sound ---------- */
-let ctx, input, out, analyser, nodes = [], source = null;
+/* ---------- sound ----------
+ * The chord is worked out here, sample by sample, and played as an ordinary audio file. WebAudio stays silent on an iPhone with the
+ * side switch on silent, also inside an embedded page; an <audio> element plays. */
+const RATE = 32000;
+const player = new Audio();
+let dry = null, played = null, url = "", redo;
 
 function chord() {
-  const rate = ctx.sampleRate;
-  const buf = ctx.createBuffer(1, rate * 3, rate);
-  const data = buf.getChannelData(0);
+  const data = new Float32Array(Math.round(RATE * 4.5));
   // E5 add9 strummed: Karplus-Strong strings, each a little later than the one below
   [82.41, 123.47, 164.81, 246.94, 369.99].forEach((f, s) => {
-    const n = Math.round(rate / f);
+    const n = Math.round(RATE / f);
     const string = Float32Array.from({ length: n }, () => Math.random() * 2 - 1);
-    const start = Math.round(rate * 0.028 * s);
+    const start = Math.round(RATE * 0.028 * s);
     for (let i = start; i < data.length; i++) {
       const k = (i - start) % n;
       const v = string[k];
@@ -162,108 +164,107 @@ function chord() {
       data[i] += v * 0.2;
     }
   });
-  return buf;
+  return data;
 }
 
-/** Rebuilds the effect chain from the pedals that are on, in the order of the board. */
-function wire() {
-  if (!ctx) return;
-  input.disconnect();
-  for (const n of nodes) { n.disconnect(); n.stop?.(); }
-  nodes = [];
-  const make = (node) => (nodes.push(node), node);
-  const chain = (...all) => all.reduce((from, to) => (from.connect(to), to));
-  const gain = (v) => { const g = make(ctx.createGain()); g.gain.value = v; return g; };
-  let last = input;
-  for (const id of order) {
-    if (!state[id].on) continue;
-    const [a, b] = state[id].v.map((v) => v / 100);
-    const sum = gain(1);
-    if (id === "comp") {
-      const c = make(ctx.createDynamicsCompressor());
-      c.threshold.value = -12 - a * 30;
-      c.ratio.value = 2 + a * 10;
-      const level = gain(0.6 + b);
-      chain(last, c, level, sum);
-    } else if (id === "drive") {
-      const shape = make(ctx.createWaveShaper());
-      const k = 1 + a * a * 60;
-      shape.curve = Float32Array.from({ length: 1024 }, (_, i) => Math.tanh(k * (i / 511.5 - 1)));
-      shape.oversample = "4x";
-      const filter = make(ctx.createBiquadFilter());
-      filter.frequency.value = 1200 + b * 6000;
-      chain(last, shape, filter, gain(0.5 - a * 0.25), sum);
-    } else if (id === "chorus") {
-      const d = make(ctx.createDelay(0.1));
-      d.delayTime.value = 0.018;
-      const lfo = make(ctx.createOscillator());
-      lfo.frequency.value = 0.3 + a * 3;
-      chain(lfo, gain(0.001 + b * 0.006), d.delayTime);
-      lfo.start();
-      last.connect(sum);
-      chain(last, d, gain(0.8), sum);
-    } else if (id === "delay") {
-      const d = make(ctx.createDelay(1));
-      d.delayTime.value = 0.1 + a * 0.6;
-      const back = gain(0.45);
-      last.connect(sum);
-      last.connect(d);
-      chain(d, back, d);
-      chain(d, gain(b), sum);
-    } else {
-      const room = make(ctx.createConvolver());
-      const len = Math.round(ctx.sampleRate * (0.4 + a * 3.6));
-      const ir = ctx.createBuffer(2, len, ctx.sampleRate);
-      for (let ch = 0; ch < 2; ch++) ir.getChannelData(ch).set(Float32Array.from({ length: len }, (_, i) => (Math.random() * 2 - 1) * (1 - i / len) ** 3));
-      room.buffer = ir;
-      last.connect(sum);
-      chain(last, room, gain(b * 0.9), sum);
-    }
-    last = sum;
+const at = (x, i) => (i >= 0 ? x[Math.floor(i)] : 0);
+
+/** A feedback comb and an all-pass, the two parts of the reverb */
+function comb(x, seconds, gain) {
+  const d = Math.round(RATE * seconds);
+  const y = new Float32Array(x.length);
+  let low = 0;
+  for (let i = d; i < x.length; i++) {
+    low += (y[i - d] - low) * 0.6;
+    y[i] = x[i - d] + low * gain;
   }
-  last.connect(out);
+  return y;
+}
+function allpass(x, seconds) {
+  const d = Math.round(RATE * seconds);
+  const y = new Float32Array(x.length);
+  for (let i = 0; i < x.length; i++) y[i] = -0.6 * x[i] + at(x, i - d) + 0.6 * at(y, i - d);
+  return y;
 }
 
-let quiet;
-// Everything here runs inside the tap itself: phones only let sound start from there, so nothing is awaited before start().
+const EFFECTS = {
+  comp(x, a, b) {
+    let level = 0;
+    return x.map((v) => {
+      level = Math.max(Math.abs(v), level * 0.999);
+      return v * (0.6 + b) * (level > 0.06 ? Math.pow(0.06 / level, a * 0.75) : 1) * (1 + a);
+    });
+  },
+  drive(x, a, b) {
+    const k = 1 + a * a * 60;
+    const cut = 1 - Math.exp((-2 * Math.PI * (1200 + b * 6000)) / RATE);
+    let low = 0;
+    return x.map((v) => (low += (Math.tanh(k * v) - low) * cut) * (0.5 - a * 0.25));
+  },
+  chorus(x, a, b) {
+    return x.map((v, i) => v + 0.8 * at(x, i - RATE * (0.018 + (0.001 + b * 0.006) * Math.sin((2 * Math.PI * (0.3 + a * 3) * i) / RATE))));
+  },
+  delay(x, a, b) {
+    const d = Math.round(RATE * (0.1 + a * 0.6));
+    const wet = new Float32Array(x.length);
+    for (let i = d; i < x.length; i++) wet[i] = x[i - d] + 0.45 * wet[i - d];
+    return x.map((v, i) => v + wet[i] * b);
+  },
+  reverb(x, a, b) {
+    const gain = 0.7 + a * 0.27;
+    const wet = [0.0297, 0.0371, 0.0411, 0.0437].map((t) => comb(x, t, gain));
+    const tail = allpass(allpass(x.map((_, i) => (wet[0][i] + wet[1][i] + wet[2][i] + wet[3][i]) / 4), 0.005), 0.0017);
+    return x.map((v, i) => v + tail[i] * b * 0.9);
+  },
+};
+
+/** The chord through the pedals that are on, in the order of the board, never louder than full scale. */
+function render() {
+  let x = (dry ??= chord());
+  for (const id of order) if (state[id].on) x = EFFECTS[id](x, state[id].v[0] / 100, state[id].v[1] / 100);
+  const peak = x.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+  const scale = peak > 0.9 ? 0.9 / peak : 1;
+  const fade = RATE * 0.3;
+  return x.map((v, i) => v * scale * Math.min(1, (x.length - i) / fade));
+}
+
+/** 16-bit mono WAV */
+function wav(x) {
+  const view = new DataView(new ArrayBuffer(44 + x.length * 2));
+  const text = (at, t) => [...t].forEach((c, i) => view.setUint8(at + i, c.charCodeAt(0)));
+  text(0, "RIFF"); view.setUint32(4, 36 + x.length * 2, true); text(8, "WAVEfmt ");
+  view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+  view.setUint32(24, RATE, true); view.setUint32(28, RATE * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+  text(36, "data"); view.setUint32(40, x.length * 2, true);
+  for (let i = 0; i < x.length; i++) view.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x[i])) * 32767, true);
+  return new Blob([view.buffer], { type: "audio/wav" });
+}
+
+/** Starts the chord. Nothing is awaited before play(): a phone only lets sound start from inside the tap. */
+function strum(from = 0) {
+  played = render();
+  URL.revokeObjectURL(url);
+  url = URL.createObjectURL(wav(played));
+  player.src = url;
+  if (from) player.currentTime = from;
+  player.play().catch((e) => ($("#play").textContent = "Não tocou (" + e.name + ")"));
+}
 $("#play").addEventListener("click", () => {
-  try {
-    // iPhone: without this, the side switch on silent also mutes the page's sound (Safari 16.4 on)
-    if (navigator.audioSession) navigator.audioSession.type = "playback";
-    if (!ctx) {
-      ctx = new (window.AudioContext || window.webkitAudioContext)();
-      input = ctx.createGain();
-      out = ctx.createGain();
-      out.gain.value = 0.7;
-      analyser = ctx.createAnalyser();
-      analyser.fftSize = 2048;
-      const limit = ctx.createDynamicsCompressor();
-      limit.threshold.value = -6;
-      limit.ratio.value = 20;
-      out.connect(limit);
-      limit.connect(analyser);
-      analyser.connect(ctx.destination);
-      wire();
-    }
-    if (ctx.state !== "running") ctx.resume().catch(() => {});
-    source?.stop();
-    source = ctx.createBufferSource();
-    source.buffer = chord();
-    source.connect(input);
-    source.start(0);
-    $("#play").textContent = "Tocar de novo";
-    dispatchEvent(new CustomEvent("htn-play", { detail: true }));
-    clearTimeout(quiet);
-    quiet = setTimeout(() => { quiet = 0; dispatchEvent(new CustomEvent("htn-play", { detail: false })); }, 4500);
-  } catch {
-    $("#play").textContent = "Som indisponível neste navegador";
-  }
+  strum();
+  $("#play").textContent = "Tocar de novo";
 });
+player.addEventListener("playing", () => dispatchEvent(new CustomEvent("htn-play", { detail: true })));
+for (const end of ["pause", "ended"]) player.addEventListener(end, () => dispatchEvent(new CustomEvent("htn-play", { detail: false })));
+
+/** A pedal changed while the chord rings: go on from the same moment with the new sound */
+function wire() {
+  clearTimeout(redo);
+  redo = setTimeout(() => { if (!player.paused) strum(player.currentTime); }, 160);
+}
 
 /* ---------- scope ---------- */
 const canvas = $("#scope");
 const g = canvas.getContext("2d");
-const samples = new Float32Array(2048);
 let visible = true;
 new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(canvas);
 
@@ -289,11 +290,10 @@ function draw(ms) {
   if (canvas.width !== Math.round(w * r)) { canvas.width = Math.round(w * r); canvas.height = Math.round(h * r); }
   g.setTransform(r, 0, 0, r, 0, 0);
   g.clearRect(0, 0, w, h);
-  const live = quiet && analyser;
-  if (live) analyser.getFloatTimeDomainData(samples);
+  const from = !player.paused && played ? Math.floor(player.currentTime * RATE) : -1;
   g.beginPath();
   for (let i = 0; i <= w; i += 2) {
-    const y = live ? samples[Math.floor((i / w) * (samples.length - 1))] * 1.6 : idle(i / w, calm ? 0 : ms / 1000);
+    const y = from >= 0 ? (played[from + Math.floor((i / w) * 1400)] ?? 0) * 1.6 : idle(i / w, calm ? 0 : ms / 1000);
     g[i ? "lineTo" : "moveTo"](i, h / 2 - Math.max(-1, Math.min(1, y)) * (h / 2 - 8));
   }
   g.strokeStyle = "#f2a93b";
