@@ -2,6 +2,15 @@
 
 All notable changes to VLTN Tone Studio. Versions match `app/package.json` and the GitHub Releases. The release workflow copies the section of the version it publishes into the release notes.
 
+## [1.1.0-ampero.23] - 2026-12-13
+
+### Added
+- **Create tone** (Rig): Slash, Worship ambient or Funk clean, built into an empty slot with three scenes (clean, drive, solo) on footswitches 1 to 3.
+- **Phone remote** (Setlist): a page on the local network, signed in with a PIN, to change scene and song from a phone. Off until turned on.
+
+### Changed
+- **Stage mode**: big scene buttons (keys 1, 2, 3), the whole setlist to jump in, and a clock.
+
 ## [1.1.0-ampero.22] - 2026-12-13
 
 ### Changed

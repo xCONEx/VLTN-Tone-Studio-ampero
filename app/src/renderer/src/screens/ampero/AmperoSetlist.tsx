@@ -3,6 +3,7 @@ import { amperoDrift, useAmperoSetlists } from "@/state/ampero-setlists";
 import { useAmpero } from "@/state/ampero";
 import { indexOfSlot } from "@/screens/setlist/setlist";
 import { ControllerExport } from "./ControllerExport";
+import { PhoneRemote } from "./PhoneRemote";
 
 const label = (slot: number) => String(slot + 1).padStart(3, "0");
 
@@ -26,6 +27,7 @@ export function AmperoSetlist() {
         <h1 className="text-[28px] leading-tight font-medium">Setlist</h1>
         <span className="text-xs text-silkscreen-3">Patches in the order you play them, then step through them in Stage mode.</span>
       </header>
+      <PhoneRemote />
       <div className="grid min-h-0 flex-1 grid-cols-[16rem_minmax(0,1fr)] gap-4">
         <aside className="flex min-h-0 flex-col gap-2" aria-label="Setlists">
           <form

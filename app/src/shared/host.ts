@@ -17,6 +17,7 @@ import type { AudienceHostApi } from "./host/audience";
 import type { BandSyncHostApi } from "./host/band-sync";
 import type { ClickSamplesApi } from "./host/click-samples";
 import type { LevelsApi } from "./host/levels";
+import type { RemoteApi } from "./host/remote";
 
 export interface HostApi {
   kind: "electron" | "web";
@@ -39,5 +40,7 @@ export interface HostApi {
   /** Native macOS pairing uses CoreMIDI ports and keeps discovery outside the app process. */
   /** Every channel of a USB audio input (desktop app on macOS and Windows; native/levels-*.c*) */
   levels?: LevelsApi;
+  /** Change scene and song from a phone on the local network (desktop app) */
+  remote?: RemoteApi;
   bluetoothMidi?: { openSetup(): Promise<void>; cancelSetup(): Promise<void> };
 }

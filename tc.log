@@ -1,0 +1,2 @@
+npm notice run vltn-tone-studio@1.1.0-ampero.23 typecheck
+npm notice run tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json

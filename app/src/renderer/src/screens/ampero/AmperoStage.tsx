@@ -9,8 +9,8 @@ import { useAmpero } from "@/state/ampero";
 const label = (slot: number) => String(slot + 1).padStart(3, "0");
 
 /**
- * Full-window view for the stage: the current patch very large, the next one under it, your note. → / Space / Page Down play the next
- * patch, ← / Page Up the previous, Esc leaves. It follows the footswitch: when the pedal changes patch, the list moves with it. The
+ * Full-window view for the stage: the current patch very large, the next one under it, your note, the three scenes as big buttons, the
+ * whole list to jump in, and a clock. → / Space / Page Down play the next patch, ← / Page Up the previous, 1 2 3 the scenes, Esc leaves. It follows the footswitch: when the pedal changes patch, the list moves with it. The
  * "save your changes?" question of a patch change still shows on top (z-50 over this z-40).
  */
 export function AmperoStage() {
@@ -21,6 +21,10 @@ export function AmperoStage() {
   const names = useAmpero((s) => s.names);
   const connected = useAmpero((s) => s.status === "ready");
   const select = useAmpero((s) => s.select);
+  const scene = useAmpero((s) => s.scene);
+  const sceneNames = useAmpero((s) => s.patch?.sceneNames);
+  const setScene = useAmpero((s) => s.setScene);
+  const elapsed = useElapsed(stage);
   const list = lists.find((l) => l.id === currentId);
   const items = list?.items ?? [];
   // The wanted patch shows at once; the pedal catches up. Fast presses go on from the wanted one, not from the pedal's.
@@ -51,6 +55,7 @@ export function AmperoStage() {
       if (document.querySelector('[role="alertdialog"], [role="dialog"]')) return;
       if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") go(1);
       else if (e.key === "ArrowLeft" || e.key === "PageUp") go(-1);
+      else if (["1", "2", "3"].includes(e.key) && connected) setScene(Number(e.key) - 1);
       else return;
       e.preventDefault();
     };
@@ -70,6 +75,7 @@ export function AmperoStage() {
         <span className="text-sm">{at >= 0 ? `${at + 1} of ${items.length}` : `${items.length} patches`}</span>
         {!connected && <span className="text-sm text-led-warn">The Ampero isn't connected</span>}
         <span className="flex-1" />
+        <span className="text-2xl tabular-nums" title="Time on stage">{elapsed}</span>
         <Button variant="ghost" size="icon" aria-label="Leave stage mode" onClick={() => useAmperoSetlists.getState().setStage(false)}>
           <XIcon aria-hidden />
         </Button>
@@ -93,6 +99,23 @@ export function AmperoStage() {
           <ChevronRightIcon className="size-10" aria-hidden />
         </Button>
       </div>
+      <div role="group" aria-label="Scenes" className="mb-4 grid grid-cols-3 gap-4">
+        {[0, 1, 2].map((n) => (
+          <button key={n} type="button" aria-pressed={scene === n} disabled={!connected} onClick={() => setScene(n)} className={cn("flex h-28 flex-col items-center justify-center rounded-2xl text-4xl font-bold tracking-tight transition disabled:opacity-40", scene === n ? "bg-[var(--accent-stage)] text-black" : "bg-white/8 text-silkscreen-2 hover:bg-white/15")}>
+            {sceneNames?.[n]?.trim() || `Scene ${n + 1}`}
+            <span className="text-xs font-medium opacity-60">{n + 1}</span>
+          </button>
+        ))}
+      </div>
+      <ol aria-label="Setlist" className="mb-4 flex gap-2 overflow-x-auto pb-1">
+        {items.map((item, i) => (
+          <li key={item.id} className="shrink-0">
+            <button type="button" aria-current={i === at || undefined} disabled={!connected} onClick={() => { setWanted(item.slot); void select(item.slot); }} ref={(el) => { if (i === at) el?.scrollIntoView?.({ block: "nearest", inline: "center" }); }} className={cn("rounded-pill px-4 py-2 text-sm", i === at ? "bg-white font-semibold text-black" : i < at ? "bg-white/5 text-silkscreen-4" : "bg-white/10 text-silkscreen-2 hover:bg-white/20")}>
+              {i + 1}. {item.name}
+            </button>
+          </li>
+        ))}
+      </ol>
       <div className="flex items-baseline justify-center gap-3 text-2xl text-silkscreen-3">
         <span>Next</span>
         {next && <span className="font-semibold text-silkscreen-2">{next.name}</span>}
@@ -100,4 +123,19 @@ export function AmperoStage() {
       </div>
     </div>
   );
+}
+
+/** Time since stage mode was opened, as m:ss or h:mm:ss */
+function useElapsed(running: boolean) {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    if (!running) return;
+    setSeconds(0);
+    const started = Date.now();
+    const timer = setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 1000);
+    return () => clearInterval(timer);
+  }, [running]);
+  const two = (n: number) => String(n).padStart(2, "0");
+  const h = Math.floor(seconds / 3600);
+  return `${h ? `${h}:${two(Math.floor(seconds / 60) % 60)}` : Math.floor(seconds / 60)}:${two(seconds % 60)}`;
 }

@@ -13,6 +13,7 @@ import { ZoomBar } from "@/screens/rig/ZoomBar";
 import { AmpHead, CabBox, PedalFace } from "./AmperoGear";
 import { MiniPedal } from "./MiniPedal";
 import { ChainEditor } from "./ChainEditor";
+import { ToneCreator } from "./ToneCreator";
 import { KnobControl } from "./AmperoControls";
 
 const GROUPS: { id: ChainGroup; label: string; hint: string }[] = [
@@ -30,6 +31,7 @@ export function AmperoRig() {
   const [picking, setPicking] = useState<number | null>(null);
   const [settings, setSettings] = useState(false);
   const [arranging, setArranging] = useState(false);
+  const [creating, setCreating] = useState(false);
   const boardRef = useRef<HTMLDivElement>(null);
   const boardWidth = useElementWidth(boardRef);
   // The chain is worked out again only when the layout changes (order, modules, models), not on every knob step.
@@ -73,11 +75,14 @@ export function AmperoRig() {
         </div>
         <ModelSearch />
         <div className="ml-auto flex items-center gap-2">
-          <button type="button" aria-pressed={settings} onClick={() => { setPicking(null); setArranging(false); setSettings(!settings); }} className="rounded-pill bg-white/10 px-3 py-1.5 hover:bg-white/20">
+          <button type="button" aria-pressed={settings} onClick={() => { setPicking(null); setArranging(false); setCreating(false); setSettings(!settings); }} className="rounded-pill bg-white/10 px-3 py-1.5 hover:bg-white/20">
             Patch settings
           </button>
-          <button type="button" aria-pressed={arranging} title="Change the order of the pedals" onClick={() => { setPicking(null); setSettings(false); setArranging(!arranging); }} className="rounded-pill bg-white/10 px-3 py-1.5 hover:bg-white/20 aria-pressed:bg-white/25">
+          <button type="button" aria-pressed={arranging} title="Change the order of the pedals" onClick={() => { setPicking(null); setSettings(false); setCreating(false); setArranging(!arranging); }} className="rounded-pill bg-white/10 px-3 py-1.5 hover:bg-white/20 aria-pressed:bg-white/25">
             Edit chain
+          </button>
+          <button type="button" aria-pressed={creating} title="A ready patch with three scenes, in an empty slot" onClick={() => { setPicking(null); setSettings(false); setArranging(false); setCreating(!creating); }} className="rounded-pill bg-white/10 px-3 py-1.5 hover:bg-white/20 aria-pressed:bg-white/25">
+            Create tone
           </button>
           <button type="button" disabled={!s.edited || s.saving || s.loading || s.swapping} onClick={() => void s.discard()} className="rounded-pill px-3 py-1.5 text-silkscreen-3 enabled:hover:text-silkscreen disabled:opacity-40">
             Discard
@@ -111,10 +116,12 @@ export function AmperoRig() {
       <section
         aria-label={GROUPS.find((g) => g.id === group)?.label}
         aria-busy={s.loading || s.swapping}
-        inert={s.loading || s.locked || (s.swapping && picking === null && !settings)}
+        inert={!creating && (s.loading || s.locked || (s.swapping && picking === null && !settings))}
         className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl bg-[var(--board)] shadow-[inset_0_0_0_1px_var(--seam)]"
       >
-        {settings ? (
+        {creating ? (
+          <ToneCreator onClose={() => setCreating(false)} />
+        ) : settings ? (
           <PatchSettings onClose={() => setSettings(false)} />
         ) : arranging ? (
           <ChainEditor key={s.current} onClose={() => setArranging(false)} />

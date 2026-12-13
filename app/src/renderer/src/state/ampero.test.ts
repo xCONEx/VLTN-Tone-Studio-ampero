@@ -3,9 +3,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { decodePrst, encodePrst, presetMidi, presetOfDump, withPresetMidi } from "@/ampero/lib/files.mjs";
 import { createMockAmpero } from "@/ampero/lib/mock-device.mjs";
 import { refsOf, relink } from "@/ampero/pack";
+import { RECIPES } from "@/ampero/tones";
 import { footswitches, setFootswitch } from "@/ampero/lib/patch.mjs";
 
-vi.mock("@/ampero/catalog", () => ({ modelByCode: () => ({ p: [{ id: 0, min: 0, max: 100, step: 0.1 }] }) }));
+vi.mock("@/ampero/catalog", () => ({
+  modelByCode: () => ({ p: [{ id: 0, min: 0, max: 100, step: 0.1 }] }),
+  // A made-up model for every name the recipes use
+  allModels: () => Object.fromEntries(RECIPES.flatMap((r) => r.blocks).map((b, i) => [String((b.module << 24) + i), { m: b.module, n: b.model, p: [0, 1, 2, 3, 4, 5, 6].map((id) => ({ id, def: 50 })) }])),
+}));
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -68,6 +73,20 @@ describe("Ampero store", { timeout: 20000 }, () => {
     await settled(store);
     expect(store.getState().patch!.order).toEqual(before);
     expect(pedal.state.edit[169]).toBe(before[0]);
+  });
+
+  it("creates a tone with three different scenes in an empty slot", async () => {
+    const { pedal, store } = await connected();
+    const slot = store.getState().names.findIndex((n) => n.trim() === "Empty");
+    expect(await store.getState().createTone(RECIPES[0]!, slot)).toBe(true);
+    await settled(store);
+    expect(store.getState().notice?.ok).toBe(true);
+    expect(store.getState().current).toBe(slot);
+    const patch = store.getState().patch!;
+    expect(patch.name).toBe(RECIPES[0]!.name);
+    expect(patch.volumes).toEqual([...RECIPES[0]!.volumes]);
+    expect(pedal.state.saved.has(slot)).toBe(true);
+    expect(await store.getState().createTone(RECIPES[1]!, slot)).toBe(false);
   });
 
   it("reads only the last of several quick patch changes", async () => {

@@ -52,6 +52,9 @@ export function formatValue(value: number, step: number): string {
   return value.toFixed(decimals);
 }
 
+/** Every model by code, for building a patch from a recipe */
+export const allModels = (): Record<string, AmperoModel> => catalog?.byCode ?? {};
+
 /** Every model of one module, in code order, for the model picker. */
 export function modelsOfModule(module: number): { code: number; model: AmperoModel }[] {
   if (!catalog) return [];

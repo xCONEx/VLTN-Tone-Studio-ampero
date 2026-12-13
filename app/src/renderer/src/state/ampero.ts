@@ -2,11 +2,12 @@
 // show the same pedal. Live edits (knobs, switches, scenes) change the pedal's edit buffer; only an explicit Save writes a slot, and
 // a patch change with unsaved edits asks first. What the pedal does by itself (a knob turned on it) is read back every second or two,
 // because reading the current patch returns its edit buffer (checked on a real Stomp II).
+import { planTone, type Recipe } from "@/ampero/tones";
 import { create } from "zustand";
 import { AmperoError, AmperoSession } from "@/ampero/lib/session.mjs";
 import { parsePatch } from "@/ampero/lib/protocol.mjs";
 import type { Patch } from "@/ampero/lib/protocol.mjs";
-import { modelByCode } from "@/ampero/catalog";
+import { allModels, modelByCode } from "@/ampero/catalog";
 import { useAliases } from "@/ampero/names";
 import { groupOf } from "@/ampero/lib/globals.mjs";
 import { refsOf, relink } from "@/ampero/pack";
@@ -147,6 +148,8 @@ export interface AmperoState {
   discard(): Promise<void>;
   setScene(scene: number): void;
   setBlock(position: number, on: boolean): void;
+  /** Build a recipe of the tone creator into an empty slot, with its three scenes, and go to it */
+  createTone(recipe: Recipe, slot: number): Promise<boolean>;
   /** Another order for the chain (slot id by screen position), live on the pedal */
   setOrder(order: number[]): void;
   setParam(sid: number, paramId: number, value: number): void;
@@ -187,6 +190,8 @@ let open = () => AmperoSession.connect();
 export function setAmperoSource(source: () => Promise<AmperoSession>) {
   open = source;
 }
+
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const messageOf = (e: unknown) => (e instanceof AmperoError || e instanceof Error ? e.message : String(e));
 
@@ -876,6 +881,53 @@ export const useAmpero = create<AmperoState>((set, get) => {
       set({ pedalTuner: on });
       session.setTuner(on).catch(failFor(session));
     },
+
+    createTone: (recipe, slot) =>
+      job(
+        `Creating ${recipe.title}…`,
+        async (s) => {
+          if (get().names[slot]?.trim() !== "Empty") throw new Error("A tone only goes to an empty slot.");
+          const open = async (i: number) => {
+            await s.select(i);
+            await pause(SETTLE_MS);
+            return s.patch(i);
+          };
+          const empty = await open(slot);
+          if (!empty.raw) throw new Error("The slot could not be read, so nothing was written.");
+          const plan = planTone(recipe, presetOfDump(empty.raw), allModels());
+          keepCopy(slot, empty);
+          await writePresetInto(s, slot, plan.preset, () => {});
+          // Scenes 2 and 3 are set on the pedal, as a player would, and saved
+          for (let scene = 0; scene < 3; scene++) {
+            const v = plan.scenes[scene]!;
+            set({ organizing: `Setting scene ${scene + 1} of 3…` });
+            await s.setScene(scene);
+            await pause(SETTLE_MS * 2);
+            if ((await s.sceneIndex()) !== scene) throw new Error("The pedal did not change scene. The slot is half made: create it again in another one.");
+            for (const b of v.on) {
+              await s.setBlock(b.pos, b.on);
+              await pause(60);
+            }
+            for (const k of v.params) {
+              await s.setParam(k.slot, k.id, k.value);
+              await pause(60);
+            }
+            await s.setVolume(scene, v.volume);
+            await pause(150);
+          }
+          await s.setScene(0);
+          await pause(SETTLE_MS * 2);
+          await s.save(slot, recipe.name);
+          await pause(SETTLE_MS * 2);
+          await open(slot === 0 ? 1 : slot - 1);
+          const stored = await open(slot);
+          const kept = plan.scenes.every((v, scene) => stored.volumes[scene] === v.volume && v.on.every((b) => (stored.onoff[scene]![b.slot] === 1) === b.on) && v.params.every((k) => Math.abs(stored.params[scene]![k.slot]![k.id]! - k.value) < 0.05));
+          written(slot, stored);
+          if (!kept) throw new Error(`Slot ${slot + 1} was written, but a scene did not keep every value. Check it on the pedal.`);
+          return slot;
+        },
+        `Done: slot ${slot + 1} "${recipe.name}", read back from the pedal.`,
+      ),
 
     setOrder(order) {
       const s = editable();

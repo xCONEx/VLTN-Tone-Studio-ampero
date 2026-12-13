@@ -15,6 +15,7 @@ import { bandSyncApi } from "./band-sync";
 import { invoke } from "./invoke";
 import { clickSamplesApi } from "./click-samples";
 import { levelsApi } from "./levels";
+import { remoteApi } from "./remote";
 
 const host: HostApi = {
   kind: "electron",
@@ -32,6 +33,7 @@ const host: HostApi = {
   audience: audienceApi,
   clickSamples: clickSamplesApi,
   bandSync: bandSyncApi,
+  remote: remoteApi,
   ...(process.platform === "darwin" || process.platform === "win32" ? { levels: levelsApi } : {}),
   ...(process.platform === "darwin"
     ? {

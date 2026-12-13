@@ -21,6 +21,7 @@ import { FileDropOverlay } from "./overlays/FileDropOverlay";
 import { RigScreen } from "@/screens/rig/RigScreen";
 import { AmperoRig } from "@/screens/ampero/AmperoRig";
 import { AmperoStage } from "@/screens/ampero/AmperoStage";
+import { useRemoteBridge } from "@/screens/ampero/remote";
 import { UnsavedDialog } from "@/screens/ampero/UnsavedDialog";
 import { setAmperoSource, useAmpero } from "@/state/ampero";
 import { usePedalMode, VALETON_ENABLED } from "@/state/pedal-mode";
@@ -69,6 +70,7 @@ export function AppShell() {
     document.documentElement.classList.toggle("lite", lite);
   }, [lite]);
   useLaunchParams();
+  useRemoteBridge();
   useAppCommands();
   useDeviceWatch();
   useUpdateWatch();
