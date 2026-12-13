@@ -2,6 +2,14 @@
 
 All notable changes to VLTN Tone Studio. Versions match `app/package.json` and the GitHub Releases. The release workflow copies the section of the version it publishes into the release notes.
 
+## [1.1.0-ampero.22] - 2026-12-13
+
+### Changed
+- **Edit chain** is live: the pedal follows each drag (the editor's own command, captured from it). Save keeps the order, Discard takes it back.
+
+### Fixed
+- **Discard** did not undo the changes on the pedal: selecting the patch it is already on does not reload it. It now steps to the next slot and back.
+
 ## [1.1.0-ampero.21] - 2026-12-13
 
 ### Added

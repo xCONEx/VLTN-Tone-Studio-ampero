@@ -147,6 +147,8 @@ export interface AmperoState {
   discard(): Promise<void>;
   setScene(scene: number): void;
   setBlock(position: number, on: boolean): void;
+  /** Another order for the chain (slot id by screen position), live on the pedal */
+  setOrder(order: number[]): void;
   setParam(sid: number, paramId: number, value: number): void;
   /** Patch volume of the scene being played (live) */
   setVolume(volume: number): void;
@@ -831,8 +833,21 @@ export const useAmpero = create<AmperoState>((set, get) => {
       if (c === null) return;
       pending.clear();
       seen.delete(c);
-      set({ edited: false });
-      await doSelect(c);
+      const s = session;
+      if (!s) return;
+      // The pedal does not reload the patch it is already on (checked on a real Stomp II), so it steps to the next one and back
+      intent++;
+      const mine = intent;
+      set({ edited: false, loading: true });
+      lastOwnWrite = Date.now();
+      try {
+        await s.select(c === 0 ? 1 : c - 1);
+        await new Promise((r) => setTimeout(r, 300));
+      } catch (e) {
+        return failFor(s)(e);
+      }
+      // Another patch was chosen meanwhile: that choice stands
+      if (mine === intent && session === s) await doSelect(c);
     },
 
     setScene(scene) {
@@ -860,6 +875,15 @@ export const useAmpero = create<AmperoState>((set, get) => {
       if (!session || get().status !== "ready") return;
       set({ pedalTuner: on });
       session.setTuner(on).catch(failFor(session));
+    },
+
+    setOrder(order) {
+      const s = editable();
+      const { patch } = get();
+      if (!s || !patch) return;
+      markEdited({ ...patch, order: [...order] });
+      lastOwnWrite = Date.now();
+      s.setOrder(order).catch(failFor(s));
     },
 
     setVolume(volume) {

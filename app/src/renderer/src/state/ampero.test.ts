@@ -59,6 +59,17 @@ describe("Ampero store", { timeout: 20000 }, () => {
     expect(store.getState().edited).toBe(false);
   });
 
+  it("discards on the pedal too, which does not reload the patch it is already on", async () => {
+    const { pedal, store } = await connected();
+    const before = [...store.getState().patch!.order];
+    store.getState().setOrder([before[1]!, before[0]!, ...before.slice(2)]);
+    await vi.waitFor(() => expect(pedal.state.edit[169]).toBe(before[1]), { timeout: 4000 });
+    await store.getState().discard();
+    await settled(store);
+    expect(store.getState().patch!.order).toEqual(before);
+    expect(pedal.state.edit[169]).toBe(before[0]);
+  });
+
   it("reads only the last of several quick patch changes", async () => {
     const { pedal, store } = await connected();
     pedal.state.log.length = 0;

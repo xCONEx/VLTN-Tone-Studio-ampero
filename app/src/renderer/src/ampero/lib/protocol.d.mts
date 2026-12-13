@@ -12,7 +12,8 @@ export interface Patch {
   /** The plain patch bytes as the pedal sent them (only on patches read from the pedal) */
   raw?: Uint8Array;
 }
-export const CMD: Readonly<Record<"CURRENT" | "PATCH" | "NAMES" | "SCENE" | "MODEL" | "PARAM" | "ONOFF" | "FIRMWARE" | "SAVE", number>>;
+export const CMD: Readonly<Record<"CURRENT" | "PATCH" | "NAMES" | "SCENE" | "MODEL" | "PARAM" | "ONOFF" | "FIRMWARE" | "SAVE" | "ORDER", number>>;
+export function cmdOf(msg: Uint8Array): number | null;
 export const PATCH_BYTES: number;
 export function parsePatch(p: Uint8Array): Patch;
 export function parseNames(plain: Uint8Array): string[];
@@ -33,4 +34,7 @@ export namespace encode {
 export namespace encode {
   function eqGet(): Uint8Array;
   function eqSet(index: number, value: number): Uint8Array;
+}
+export namespace encode {
+  function order(order: readonly number[]): Uint8Array;
 }

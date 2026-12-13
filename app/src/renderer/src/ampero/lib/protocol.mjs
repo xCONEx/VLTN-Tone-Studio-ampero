@@ -33,6 +33,8 @@ export const CMD = Object.freeze({
   IR_UPLOAD: 0x04000000,
   NAM_UPLOAD: 0x08000000,
   SCENE_VOLUME: 0x01090001,
+  // The order of the chain on the edit buffer: captured from Hotone's editor 1.1.2 while a block was dragged
+  ORDER: 0x01040001,
 });
 
 /** The pedal's answer to a write: u32 command, u32 1, u32 slot. Only ever received. */
@@ -178,6 +180,11 @@ export const encode = Object.freeze({
   queryFirmware: () => inner(CMD.FIRMWARE),
   queryIrNames: () => inner(CMD.IR_NAMES),
   queryNamNames: () => inner(CMD.NAM_NAMES),
+  /** The chain on the edit buffer: 12 slot ids, one per screen position */
+  order: (order) => {
+    if (order.length !== SLOTS || new Set(order).size !== SLOTS || !order.every((s) => Number.isInteger(s) && s >= 0 && s < SLOTS)) throw new RangeError("a chain order names each of the 12 slots once");
+    return inner(CMD.ORDER, Uint8Array.from(order));
+  },
   /** A whole preset (see files.mjs) into slot `idx` */
   presetWrite: (idx, preset) => {
     if (!Number.isInteger(idx) || idx < 0 || idx >= 300) throw new RangeError(`slot ${idx} is not 0..299`);

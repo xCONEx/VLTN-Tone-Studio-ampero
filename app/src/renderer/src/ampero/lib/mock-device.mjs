@@ -149,6 +149,8 @@ export function createMockAmpero(delays = DELAYS) {
           go(i);
           reply(cmd, lzo(state.edit), delays.patch);
         }
+      } else if (cmd === CMD.ORDER) {
+        state.edit.set(decompress(got.msg.subarray(8)), 169);
       } else if (cmd === CMD.SCENE_VOLUME) {
         const b = decompress(got.msg.subarray(8));
         new DataView(state.edit.buffer).setUint16(3885 + 2 * b[0], b[2], true);

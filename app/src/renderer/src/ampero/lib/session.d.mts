@@ -30,6 +30,7 @@ export class AmperoSession {
   setVolume(scene: number, volume: number): Promise<void>;
   setBlock(position: number, on: boolean): Promise<void>;
   setTuner(on: boolean): Promise<void>;
+  setOrder(order: readonly number[]): Promise<void>;
   subscribe(listener: (e: AmperoEvent) => void): () => void;
   close(): void;
 }

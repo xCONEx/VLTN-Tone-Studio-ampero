@@ -366,6 +366,15 @@ export class AmperoSession {
     });
   }
 
+  /** The order of the blocks: `order[position]` is the slot id there. Edit buffer only: nothing is saved. */
+  setOrder(order) {
+    const msg = encode.order(order);
+    return this.#fast(async () => {
+      for (const f of frames(msg, OP.SET)) this.output.send(f);
+      await new Promise((r) => setTimeout(r, 20));
+    });
+  }
+
   /** The pedal's own tuner, open or closed: Control Change 60. Nothing is saved. */
   setTuner(on) {
     return this.#fast(async () => {
