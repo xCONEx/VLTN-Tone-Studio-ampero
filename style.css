@@ -129,6 +129,18 @@ h1 em { font-style: normal; color: var(--amber); }
 .rules h3 { font-size: 24px; }
 code { font-size: .92em; color: var(--ink); }
 
+.gh { width: 18px; height: 18px; flex: none; }
+.ghbtn { display: inline-flex; align-items: center; gap: 8px; border: 1px solid #ffffff30; border-radius: 99px; padding: 5px 13px; font-variant-numeric: tabular-nums; }
+.ghbtn:hover { border-color: var(--amber); }
+nav a.ghbtn { display: inline-flex; }
+.repos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.repo { display: grid; gap: 12px; align-content: start; padding: 26px; border: 1px solid var(--line); border-radius: 20px; background: var(--panel); text-decoration: none; transition: transform .2s, border-color .2s; }
+.repo:hover { transform: translateY(-4px); border-color: var(--amber); }
+.repo small { color: var(--amber); font-weight: 600; }
+.repo strong { display: flex; align-items: center; gap: 10px; font: 600 clamp(17px, 2vw, 22px)/1.2 var(--display); overflow-wrap: anywhere; }
+.stats { display: flex; flex-wrap: wrap; gap: 20px; font-size: 14px; color: var(--dim); }
+.stats b { color: var(--ink); font-variant-numeric: tabular-nums; }
+
 .get { display: grid; justify-items: center; text-align: center; gap: 18px; background: radial-gradient(ellipse 60% 70% at 50% 100%, #f2a93b33, transparent); }
 .bot.mini { width: 170px; height: 170px; }
 .downloads { display: grid; grid-template-columns: repeat(3, minmax(0, 250px)); gap: 14px; justify-content: center; width: 100%; margin: 14px 0; }
@@ -147,7 +159,7 @@ footer { border-top: 1px solid var(--line); padding: 34px 16px; display: grid; j
   .shot, .remote { grid-template-columns: 1fr; }
   .shot.flip .copy { order: 0; }
   .remote { justify-items: center; }
-  .rules, .downloads { grid-template-columns: 1fr; }
+  .rules, .downloads, .repos { grid-template-columns: 1fr; }
   .downloads { max-width: 340px; }
 }
 @media (prefers-reduced-motion: reduce) {

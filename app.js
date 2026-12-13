@@ -304,3 +304,11 @@ $("#marquee").innerHTML = strip + strip;
 
 load(1);
 requestAnimationFrame(draw);
+
+/* ---------- GitHub numbers: live where the page may ask GitHub and the repository is public; otherwise the ones written in the page stay ---------- */
+for (const repo of new Set($$("[data-repo]").map((e) => e.dataset.repo))) {
+  fetch("https://api.github.com/repos/" + repo)
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data) => data && $$(`[data-repo="${repo}"]`).forEach((e) => (e.textContent = data[e.dataset.field])))
+    .catch(() => {});
+}
