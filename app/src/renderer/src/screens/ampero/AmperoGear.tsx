@@ -1,8 +1,8 @@
-import { memo, type CSSProperties } from "react";
+import { type CSSProperties } from "react";
 import { pictureUrl, type AmperoModel } from "@/ampero/catalog";
 import { moduleColor, MODULE_NAMES, NAM, namSlot } from "@/ampero/chain";
 import { useModelName } from "@/ampero/names";
-import { inkOn, shade, useBodyColor } from "./pedal-art";
+import { inkOn, NAM_PAINT, shade, useBodyColor } from "./pedal-art";
 import { KnobControl, Switch } from "./AmperoControls";
 import { lookOf } from "./pedal-look";
 
@@ -31,8 +31,6 @@ export function ModelButton({ model, code, module, onPick }: Pick<GearProps, "mo
   );
 }
 
-/** A capture has no picture of its own: every one is painted the same, so it stands out from the built-in models */
-const NAM_PAINT = "#4a3a78";
 const screw = "absolute size-[7px] rounded-full bg-[radial-gradient(circle_at_35%_30%,#fff,#8d9097_70%,#55585e)] shadow-[0_1px_1px_rgb(0_0_0/0.5)]";
 const jack = "h-2.5 w-7 rounded-t-[4px] bg-[linear-gradient(90deg,#6f727a,#eceef2_35%,#a7aab1_65%,#5d6067)]";
 
@@ -154,15 +152,3 @@ export function CabBox({ width, ...g }: GearProps & { width: number }) {
     </div>
   );
 }
-
-/** A small coloured pedal for the chain strip. */
-export const MiniPedal = memo(function MiniPedal({ model, module, on }: { model: AmperoModel | undefined; module: number; on: boolean }) {
-  const picture = useBodyColor(pictureUrl(model));
-  const body = module === NAM ? NAM_PAINT : picture;
-  const wide = module === 4 || module === 5;
-  return (
-    <span aria-hidden className={`relative inline-block rounded-md ${wide ? "h-6 w-10" : module === 6 || module === 7 ? "h-9 w-9" : "h-10 w-7"}`} style={{ background: `linear-gradient(160deg, ${shade(body, 0.12)}, ${shade(body, -0.25)})`, boxShadow: `inset 0 0 0 1px ${shade(body, -0.45)}`, opacity: on ? 1 : 0.4 }}>
-      {!wide && module !== 6 && module !== 7 && <span className="absolute bottom-1 left-1/2 size-2 -translate-x-1/2 rounded-full bg-neutral-300" />}
-    </span>
-  );
-});

@@ -6,6 +6,8 @@ const cache = new Map<string, string>();
 const pending = new Map<string, Promise<string>>();
 
 export const FALLBACK_BODY = "#4b4f57";
+/** A capture has no picture of its own: every one is painted the same, so it stands out from the built-in models */
+export const NAM_PAINT = "#4a3a78";
 
 /** Average of the opaque pixels of the picture, as #rrggbb. */
 function measure(url: string): Promise<string> {

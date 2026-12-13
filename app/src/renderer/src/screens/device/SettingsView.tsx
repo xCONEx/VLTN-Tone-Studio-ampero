@@ -16,6 +16,7 @@ import { useAppSettings } from "./settings-store";
 import { OldLibraryCopy } from "./OldLibraryCopy";
 import { useDevice, usePedalName, useProfile } from "@/state/device";
 import { EXPERIMENTAL_FEATURES } from "@/state/device-model";
+import { VALETON_ENABLED } from "@/state/pedal-mode";
 import { SUPPORTED_DEVICE_KEYS } from "@/state/driver/types";
 import { checkForUpdates, downloadUpdate, installUpdate, openReleasePage, useUpdate } from "@/app/updates";
 
@@ -51,6 +52,8 @@ export function SettingsView() {
           </p>
         </div>
 
+        {VALETON_ENABLED && (
+          <>
         <Section title="Editing">
           <Row label="Show knob values" description="Print each knob's value under its label on the gear, not only while you turn it.">
             <Switch checked={settings.showValues} disabled={!loaded} onCheckedChange={(v) => save({ showValues: v })} aria-label="Show knob values" />
@@ -124,8 +127,14 @@ export function SettingsView() {
           <AccountRow />
         </Section>
 
+          </>
+        )}
+
         <Section title="About">
-          {isElectron ? (
+          {/* The Ampero build has no update feed of its own: the original project's would offer a different app. */}
+          {!VALETON_ENABLED ? (
+            <VersionRow />
+          ) : isElectron ? (
             <>
               <UpdateRow />
               <Row label="Check for updates automatically" description="Ask GitHub for a new release when the app starts and every six hours, and offer to install it. Nothing is downloaded until you choose to.">
@@ -141,7 +150,7 @@ export function SettingsView() {
             <Row label="Tone Studio in the browser" description="Backups stay in this browser. Valeton Suite and folders on disk need the desktop app." />
           )}
         </Section>
-        <OldLibraryCopy />
+        {VALETON_ENABLED && <OldLibraryCopy />}
       </div>
     </div>
   );
@@ -166,6 +175,12 @@ function Row({ label, description, children }: { label: ReactNode; description: 
       {children && <div className="flex min-w-0 items-center justify-end gap-2">{children}</div>}
     </div>
   );
+}
+
+function VersionRow() {
+  const [version, setVersion] = useState("");
+  useEffect(() => void host.app.version().then(setVersion, () => {}), []);
+  return <Row label={`HTN Tone Studio ${version}`.trim()} description="For the Hotone Ampero II Stomp. New versions are installed by hand." />;
 }
 
 /** Version, the update state from main and the one action that fits it. */

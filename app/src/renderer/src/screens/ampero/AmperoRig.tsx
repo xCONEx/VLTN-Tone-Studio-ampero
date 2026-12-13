@@ -10,7 +10,9 @@ import { useShallow } from "zustand/react/shallow";
 import { useAmpero } from "@/state/ampero";
 import { AMPERO_ZOOM, useAmperoZoom } from "@/state/ampero-zoom";
 import { ZoomBar } from "@/screens/rig/ZoomBar";
-import { AmpHead, CabBox, MiniPedal, PedalFace } from "./AmperoGear";
+import { AmpHead, CabBox, PedalFace } from "./AmperoGear";
+import { MiniPedal } from "./MiniPedal";
+import { ChainEditor } from "./ChainEditor";
 import { KnobControl } from "./AmperoControls";
 
 const GROUPS: { id: ChainGroup; label: string; hint: string }[] = [
@@ -27,6 +29,7 @@ export function AmperoRig() {
   const setZoom = useAmperoZoom((z) => z.setZoom);
   const [picking, setPicking] = useState<number | null>(null);
   const [settings, setSettings] = useState(false);
+  const [arranging, setArranging] = useState(false);
   const boardRef = useRef<HTMLDivElement>(null);
   const boardWidth = useElementWidth(boardRef);
   // The chain is worked out again only when the layout changes (order, modules, models), not on every knob step.
@@ -70,8 +73,11 @@ export function AmperoRig() {
         </div>
         <ModelSearch />
         <div className="ml-auto flex items-center gap-2">
-          <button type="button" aria-pressed={settings} onClick={() => { setPicking(null); setSettings(!settings); }} className="rounded-pill bg-white/10 px-3 py-1.5 hover:bg-white/20">
+          <button type="button" aria-pressed={settings} onClick={() => { setPicking(null); setArranging(false); setSettings(!settings); }} className="rounded-pill bg-white/10 px-3 py-1.5 hover:bg-white/20">
             Patch settings
+          </button>
+          <button type="button" aria-pressed={arranging} title="Change the order of the pedals" onClick={() => { setPicking(null); setSettings(false); setArranging(!arranging); }} className="rounded-pill bg-white/10 px-3 py-1.5 hover:bg-white/20 aria-pressed:bg-white/25">
+            Edit chain
           </button>
           <button type="button" disabled={!s.edited || s.saving || s.loading || s.swapping} onClick={() => void s.discard()} className="rounded-pill px-3 py-1.5 text-silkscreen-3 enabled:hover:text-silkscreen disabled:opacity-40">
             Discard
@@ -89,9 +95,12 @@ export function AmperoRig() {
           return (
             <button key={g.id} type="button" aria-pressed={group === g.id} onClick={() => setGroup(g.id)} className={`flex flex-col items-center gap-1.5 rounded-xl px-3 py-2 ${group === g.id ? "bg-white/10 ring-1 ring-white/70" : "hover:bg-white/5"}`}>
               <span className="text-[11px] text-silkscreen-2">{g.label}</span>
-              <span className="flex items-end gap-1">
+              <span className="flex items-end gap-1.5">
                 {members.map((m) => (
-                  <MiniPedal key={m.position} model={modelByCode(m.code)} module={m.module} on={onOf(m)} />
+                  <span key={m.position} className="flex flex-col items-center gap-0.5" title={displayName(m.code, modelByCode(m.code), useAliases.getState().all)}>
+                    <MiniPedal model={modelByCode(m.code)} module={m.module} on={onOf(m)} />
+                    <span className={`text-[9px] font-medium tracking-wide ${onOf(m) ? "text-silkscreen-3" : "text-silkscreen-4"}`}>{MODULE_NAMES[m.module]}</span>
+                  </span>
                 ))}
               </span>
             </button>
@@ -107,6 +116,8 @@ export function AmperoRig() {
       >
         {settings ? (
           <PatchSettings onClose={() => setSettings(false)} />
+        ) : arranging ? (
+          <ChainEditor key={s.current} onClose={() => setArranging(false)} />
         ) : picking !== null ? (
           <ModelPicker position={picking} onClose={() => setPicking(null)} />
         ) : (

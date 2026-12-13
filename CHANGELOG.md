@@ -2,6 +2,15 @@
 
 All notable changes to VLTN Tone Studio. Versions match `app/package.json` and the GitHub Releases. The release workflow copies the section of the version it publishes into the release notes.
 
+## [1.1.0-ampero.21] - 2026-12-13
+
+### Added
+- **Edit chain** (Rig): every block in a row, put in another order by dragging or with the arrows, then written to the patch at once (copy kept, read back).
+
+### Changed
+- The chain strip draws each block as a small stompbox, amp head or cabinet, with its kind under it.
+- Settings no longer shows the options of the Valeton pedals.
+
 ## [1.1.0-ampero.20] - 2026-12-13
 
 ### Fixed

@@ -48,7 +48,7 @@ export function StatusBar() {
   const ampero = useAmpero(useShallow((s) => ({ status: s.status, edited: s.edited, error: s.error, port: s.port })));
   const onAmpero = usePedalMode((m) => m.mode) === "ampero";
   // The screens' default hints are the Valeton editor's keys
-  const hints = screenHints ?? (onAmpero ? DEFAULT_HINTS.other : (DEFAULT_HINTS[screen] ?? DEFAULT_HINTS.other));
+  const hints = onAmpero ? DEFAULT_HINTS.other : (screenHints ?? DEFAULT_HINTS[screen] ?? DEFAULT_HINTS.other);
   const live = onAmpero ? ampero.status === "ready" : status === "connected";
   const errorView = status === "error" && error ? connectionView({ status, error, mode, hostStatus: null, platform: host.platform, device, portName }) : null;
 
