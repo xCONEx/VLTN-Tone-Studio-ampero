@@ -172,6 +172,7 @@ function wire() {
   for (const n of nodes) { n.disconnect(); n.stop?.(); }
   nodes = [];
   const make = (node) => (nodes.push(node), node);
+  const chain = (...all) => all.reduce((from, to) => (from.connect(to), to));
   const gain = (v) => { const g = make(ctx.createGain()); g.gain.value = v; return g; };
   let last = input;
   for (const id of order) {
@@ -183,7 +184,7 @@ function wire() {
       c.threshold.value = -12 - a * 30;
       c.ratio.value = 2 + a * 10;
       const level = gain(0.6 + b);
-      last.connect(c).connect(level).connect(sum);
+      chain(last, c, level, sum);
     } else if (id === "drive") {
       const shape = make(ctx.createWaveShaper());
       const k = 1 + a * a * 60;
@@ -191,24 +192,24 @@ function wire() {
       shape.oversample = "4x";
       const filter = make(ctx.createBiquadFilter());
       filter.frequency.value = 1200 + b * 6000;
-      last.connect(shape).connect(filter).connect(gain(0.5 - a * 0.25)).connect(sum);
+      chain(last, shape, filter, gain(0.5 - a * 0.25), sum);
     } else if (id === "chorus") {
       const d = make(ctx.createDelay(0.1));
       d.delayTime.value = 0.018;
       const lfo = make(ctx.createOscillator());
       lfo.frequency.value = 0.3 + a * 3;
-      lfo.connect(gain(0.001 + b * 0.006)).connect(d.delayTime);
+      chain(lfo, gain(0.001 + b * 0.006), d.delayTime);
       lfo.start();
       last.connect(sum);
-      last.connect(d).connect(gain(0.8)).connect(sum);
+      chain(last, d, gain(0.8), sum);
     } else if (id === "delay") {
       const d = make(ctx.createDelay(1));
       d.delayTime.value = 0.1 + a * 0.6;
       const back = gain(0.45);
       last.connect(sum);
       last.connect(d);
-      d.connect(back).connect(d);
-      d.connect(gain(b)).connect(sum);
+      chain(d, back, d);
+      chain(d, gain(b), sum);
     } else {
       const room = make(ctx.createConvolver());
       const len = Math.round(ctx.sampleRate * (0.4 + a * 3.6));
@@ -216,7 +217,7 @@ function wire() {
       for (let ch = 0; ch < 2; ch++) ir.getChannelData(ch).set(Float32Array.from({ length: len }, (_, i) => (Math.random() * 2 - 1) * (1 - i / len) ** 3));
       room.buffer = ir;
       last.connect(sum);
-      last.connect(room).connect(gain(b * 0.9)).connect(sum);
+      chain(last, room, gain(b * 0.9), sum);
     }
     last = sum;
   }
@@ -224,10 +225,13 @@ function wire() {
 }
 
 let quiet;
-$("#play").addEventListener("click", async () => {
+// Everything here runs inside the tap itself: phones only let sound start from there, so nothing is awaited before start().
+$("#play").addEventListener("click", () => {
   try {
+    // iPhone: without this, the side switch on silent also mutes the page's sound (Safari 16.4 on)
+    if (navigator.audioSession) navigator.audioSession.type = "playback";
     if (!ctx) {
-      ctx = new AudioContext();
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
       input = ctx.createGain();
       out = ctx.createGain();
       out.gain.value = 0.7;
@@ -236,15 +240,18 @@ $("#play").addEventListener("click", async () => {
       const limit = ctx.createDynamicsCompressor();
       limit.threshold.value = -6;
       limit.ratio.value = 20;
-      out.connect(limit).connect(analyser).connect(ctx.destination);
+      out.connect(limit);
+      limit.connect(analyser);
+      analyser.connect(ctx.destination);
       wire();
     }
-    await ctx.resume();
+    if (ctx.state !== "running") ctx.resume().catch(() => {});
     source?.stop();
     source = ctx.createBufferSource();
     source.buffer = chord();
     source.connect(input);
-    source.start();
+    source.start(0);
+    $("#play").textContent = "Tocar de novo";
     dispatchEvent(new CustomEvent("htn-play", { detail: true }));
     clearTimeout(quiet);
     quiet = setTimeout(() => { quiet = 0; dispatchEvent(new CustomEvent("htn-play", { detail: false })); }, 4500);
