@@ -2,6 +2,11 @@
 
 All notable changes to VLTN Tone Studio. Versions match `app/package.json` and the GitHub Releases. The release workflow copies the section of the version it publishes into the release notes.
 
+## [1.1.0-ampero.24] - 2026-12-13
+
+### Added
+- **Phone remote**: a QR code that opens the page on the phone and signs it in.
+
 ## [1.1.0-ampero.23] - 2026-12-13
 
 ### Added

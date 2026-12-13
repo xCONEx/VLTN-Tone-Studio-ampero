@@ -75,6 +75,12 @@ async function refresh() {
   busy = false;
 }
 show(!!token);
-refresh();
+// Opened from the QR code: the PIN comes in the address, is used once and is taken out of it
+const scanned = /^#pin=(\\d{4,8})$/.exec(location.hash);
+if (scanned) {
+  history.replaceState(null, "", "/");
+  $("pin").value = scanned[1];
+  $("login").requestSubmit();
+} else refresh();
 setInterval(() => { if (!document.hidden) refresh(); }, 800);
 `;

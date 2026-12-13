@@ -2,6 +2,7 @@
 import { useEffect } from "react";
 import { host } from "@/host";
 import { useRemote } from "./remote";
+import { QrCode } from "./QrCode";
 
 export function PhoneRemote() {
   const status = useRemote((r) => r.status);
@@ -16,7 +17,9 @@ export function PhoneRemote() {
       <h3 className="text-xs font-semibold text-silkscreen-2">Phone remote</h3>
       {status.on ? (
         <>
-          <span className="text-xs text-silkscreen-3">On the phone, on the same Wi-Fi, open</span>
+          {/* The PIN rides after "#", which a browser never sends over the network */}
+          <QrCode text={`${status.url}/#pin=${status.pin}`} label="QR code that opens the remote on the phone" />
+          <span className="text-xs text-silkscreen-3">On the same Wi-Fi, point the phone's camera at the code, or open</span>
           <code className="text-base font-semibold select-all">{status.url}</code>
           <span className="text-xs text-silkscreen-3">PIN</span>
           <code className="text-xl font-bold tracking-[0.2em] select-all">{status.pin}</code>
