@@ -7,6 +7,7 @@ import { moduleColor, MODULE_NAMES } from "@/ampero/chain";
 import { ALIAS_MAX, canName, displayName, useAliases } from "@/ampero/names";
 import { findModels, type Found } from "@/ampero/search";
 import { useAmpero, type PatchSummary } from "@/state/ampero";
+import { ModelArt } from "./ModelArt";
 
 type View = "grid" | "list";
 const VIEW_KEY = "ampero.pickerView.v1";
@@ -96,7 +97,7 @@ export function ModelPicker({ position, onClose }: { position: number; onClose: 
         {sections.map((s) => (
           <section key={s.title} aria-label={s.title} className="mb-4">
             <h3 className="sticky top-0 z-10 flex gap-2 bg-[var(--board)] py-1.5 text-xs font-medium text-silkscreen-2">{s.title}<span className="text-silkscreen-4">{s.items.length}</span></h3>
-            <ul className={view === "grid" ? "grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-2" : "flex flex-col gap-px"}>
+            <ul className={view === "grid" ? "grid grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] gap-3" : "flex flex-col gap-px"}>
               {s.items.map((f) => (
                 <Item key={f.code} found={f} view={view} on={f.code === current} name={displayName(f.code, f.model, aliases)} used={used.get(f.code)} onPick={pick} />
               ))}
@@ -171,11 +172,14 @@ const Item = memo(function Item({ found: { code, model }, view, on, name, used, 
       </li>
     );
   return (
-    <li className={`relative flex flex-col rounded-lg [content-visibility:auto] [contain-intrinsic-size:auto_150px] ${on ? "bg-white/12 shadow-[inset_0_0_0_1px_var(--accent-stage)]" : "hover:bg-white/6"}`}>
-      <button type="button" aria-pressed={on} onClick={() => onPick(code)} title={used?.join("\n")} className="flex flex-1 flex-col items-center gap-1 p-2 text-center">
-        <span className="h-20 w-full">{picture}</span>
-        <span className="line-clamp-2 text-xs font-medium">{name}</span>
-        {(own || used) && <span className="line-clamp-1 text-[11px] text-silkscreen-3">{own ? model.n : `in ${usedText(used!)}`}</span>}
+    <li className={`relative flex flex-col rounded-lg [content-visibility:auto] [contain-intrinsic-size:auto_270px] ${on ? "bg-white/12 shadow-[inset_0_0_0_2px_var(--accent-stage)]" : "bg-[#141416] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.07)] hover:bg-white/8"}`}>
+      <button type="button" aria-pressed={on} onClick={() => onPick(code)} title={used?.join("\n")} className="flex flex-1 flex-col p-2.5 text-left">
+        <span className="block aspect-[5/6] w-full rounded-md bg-[radial-gradient(ellipse_at_50%_35%,#2a2a2f,#0b0b0c_75%)] p-2">
+          <ModelArt model={model} name={name} />
+        </span>
+        <span className="mt-2 truncate text-[10px] tracking-[0.14em] text-silkscreen-3 uppercase">{model.c}</span>
+        <span className="line-clamp-2 text-[13px] font-semibold">{name}</span>
+        {(own || used || model.d) && <span className="line-clamp-1 text-[11px] text-silkscreen-3">{own ? model.n : used ? `in ${usedText(used)}` : model.d}</span>}
       </button>
       {editing && <span className="p-1">{field}</span>}
       {pencil}

@@ -2,6 +2,11 @@
 
 All notable changes to VLTN Tone Studio. Versions match `app/package.json` and the GitHub Releases. The release workflow copies the section of the version it publishes into the release notes.
 
+## [1.1.0-ampero.18] - 2026-12-12
+
+### Changed
+- The model picker is a catalog of large cards, with a drawing of each model as a piece of gear (stompbox, amp head or speaker cabinet) in the model's own colour, its knobs, kind and name. The drawings are the app's own.
+
 ## [1.1.0-ampero.17] - 2026-12-12
 
 ### Added
