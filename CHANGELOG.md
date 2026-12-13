@@ -2,6 +2,11 @@
 
 All notable changes to VLTN Tone Studio. Versions match `app/package.json` and the GitHub Releases. The release workflow copies the section of the version it publishes into the release notes.
 
+## [1.1.0-ampero.20] - 2026-12-13
+
+### Fixed
+- A NAM capture in a patch showed as an unknown pedal with an "undefined on" switch. It is now marked NAM, with the name the pedal keeps and its slot.
+
 ## [1.1.0-ampero.19] - 2026-12-12
 
 ### Changed

@@ -2,7 +2,13 @@
 import { modelByCode, type AmperoModel } from "./catalog";
 
 export const EMPTY_MODULE = 0xff;
-export const MODULE_NAMES = ["DYN", "FREQ", "WAH", "DRV", "AMP", "PRE AMP", "CAB", "IR", "EQ", "MOD", "DLY", "RVB", "FX SND", "FX RTN", "FX LOOP", "VOL", "CLONE"] as const;
+export const MODULE_NAMES = ["DYN", "FREQ", "WAH", "DRV", "AMP", "PRE AMP", "CAB", "IR", "EQ", "MOD", "DLY", "RVB", "FX SND", "FX RTN", "FX LOOP", "VOL", "CLONE", "NAM"] as const;
+
+/** A NAM capture loaded into the pedal. The catalog, made from the editor, has no entry for it: the pedal gives its name. */
+export const NAM = 17;
+const NAM_FIRST = 0x10000000;
+/** The pedal's NAM slot (1..30) a code stands for */
+export const namSlot = (code: number) => (code >>> 0) - NAM_FIRST + 1;
 
 const AMP = 4;
 const PRE_AMP = 5;
@@ -10,7 +16,7 @@ const CAB = 6;
 const IR = 7;
 
 /** One colour per module, as the Library paints a chain. */
-export const MODULE_COLORS = ["#9ca3af", "#2dd4bf", "#f59e0b", "#f97316", "#ef4444", "#f43f5e", "#b4875a", "#d6a56b", "#84cc16", "#22d3ee", "#3b82f6", "#a855f7", "#64748b", "#64748b", "#64748b", "#e5e7eb", "#14b8a6"] as const;
+export const MODULE_COLORS = ["#9ca3af", "#2dd4bf", "#f59e0b", "#f97316", "#ef4444", "#f43f5e", "#b4875a", "#d6a56b", "#84cc16", "#22d3ee", "#3b82f6", "#a855f7", "#64748b", "#64748b", "#64748b", "#e5e7eb", "#14b8a6", "#facc15"] as const;
 
 export const moduleColor = (module: number) => MODULE_COLORS[module] ?? "#6b7280";
 

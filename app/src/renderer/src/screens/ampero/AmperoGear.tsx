@@ -1,6 +1,6 @@
 import { memo, type CSSProperties } from "react";
 import { pictureUrl, type AmperoModel } from "@/ampero/catalog";
-import { moduleColor, MODULE_NAMES } from "@/ampero/chain";
+import { moduleColor, MODULE_NAMES, NAM, namSlot } from "@/ampero/chain";
 import { useModelName } from "@/ampero/names";
 import { inkOn, shade, useBodyColor } from "./pedal-art";
 import { KnobControl, Switch } from "./AmperoControls";
@@ -31,12 +31,16 @@ export function ModelButton({ model, code, module, onPick }: Pick<GearProps, "mo
   );
 }
 
+/** A capture has no picture of its own: every one is painted the same, so it stands out from the built-in models */
+const NAM_PAINT = "#4a3a78";
 const screw = "absolute size-[7px] rounded-full bg-[radial-gradient(circle_at_35%_30%,#fff,#8d9097_70%,#55585e)] shadow-[0_1px_1px_rgb(0_0_0/0.5)]";
 const jack = "h-2.5 w-7 rounded-t-[4px] bg-[linear-gradient(90deg,#6f727a,#eceef2_35%,#a7aab1_65%,#5d6067)]";
 
 /** A pedal: a painted metal box in the model's own colour, with its jacks and screws, the knobs, the name, the LED and footswitch. */
 export function PedalFace({ width, ...g }: GearProps & { width: number }) {
-  const body = useBodyColor(pictureUrl(g.model));
+  const picture = useBodyColor(pictureUrl(g.model));
+  const nam = g.module === NAM;
+  const body = nam ? NAM_PAINT : picture;
   const name = useModelName(g.code, g.model);
   const ink = inkOn(body);
   const { knob: look, trim } = lookOf(g.model?.n ?? name);
@@ -73,10 +77,11 @@ export function PedalFace({ width, ...g }: GearProps & { width: number }) {
           </div>
         )}
         {trim === 1 && <span aria-hidden className="-mx-3 h-[9px] self-stretch opacity-35" style={{ background: `repeating-linear-gradient(180deg, ${ink} 0 1.5px, transparent 1.5px 3.75px)` }} />}
+        {nam && <span className="mt-1 rounded bg-[#facc15] px-3 py-0.5 text-sm font-extrabold tracking-[0.2em] text-black">NAM</span>}
         {/* The name, large, as it is printed on a real box */}
         <div className={`mt-1 w-full text-center ${trim === 2 ? "rounded-md border px-0 py-1.5" : ""}`} style={{ color: ink, borderColor: `${ink}66` }}>
           <h3 className={`text-[17px] leading-[1.05] font-extrabold tracking-tight text-balance uppercase ${trim === 0 ? "italic" : ""}`}>{name}</h3>
-          <p className="mt-1 truncate border-t border-current/30 pt-0.5 text-[10px] font-medium tracking-[0.14em] uppercase opacity-75">{g.model?.c || MODULE_NAMES[g.module]}</p>
+          <p className="mt-1 truncate border-t border-current/30 pt-0.5 text-[10px] font-medium tracking-[0.14em] uppercase opacity-75">{nam ? `Slot ${namSlot(g.code)}` : g.model?.c || MODULE_NAMES[g.module]}</p>
         </div>
         <span aria-hidden className={`mt-1 size-2.5 rounded-full shadow-[0_0_0_2px_rgb(0_0_0/0.35)] ${g.on ? "bg-[radial-gradient(circle_at_35%_30%,#ffd0d0,#ff2d2d_60%)] shadow-[0_0_8px_2px_rgb(255_60_60/0.75)]" : "bg-black/40"}`} />
         {/* Footswitch: the hex nut, then the chrome cap */}
@@ -152,7 +157,8 @@ export function CabBox({ width, ...g }: GearProps & { width: number }) {
 
 /** A small coloured pedal for the chain strip. */
 export const MiniPedal = memo(function MiniPedal({ model, module, on }: { model: AmperoModel | undefined; module: number; on: boolean }) {
-  const body = useBodyColor(pictureUrl(model));
+  const picture = useBodyColor(pictureUrl(model));
+  const body = module === NAM ? NAM_PAINT : picture;
   const wide = module === 4 || module === 5;
   return (
     <span aria-hidden className={`relative inline-block rounded-md ${wide ? "h-6 w-10" : module === 6 || module === 7 ? "h-9 w-9" : "h-10 w-7"}`} style={{ background: `linear-gradient(160deg, ${shade(body, 0.12)}, ${shade(body, -0.25)})`, boxShadow: `inset 0 0 0 1px ${shade(body, -0.45)}`, opacity: on ? 1 : 0.4 }}>
