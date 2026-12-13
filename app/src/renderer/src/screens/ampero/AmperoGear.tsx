@@ -4,6 +4,7 @@ import { moduleColor, MODULE_NAMES } from "@/ampero/chain";
 import { useModelName } from "@/ampero/names";
 import { inkOn, shade, useBodyColor } from "./pedal-art";
 import { KnobControl, Switch } from "./AmperoControls";
+import { lookOf } from "./pedal-look";
 
 interface GearProps {
   model: AmperoModel | undefined;
@@ -38,6 +39,7 @@ export function PedalFace({ width, ...g }: GearProps & { width: number }) {
   const body = useBodyColor(pictureUrl(g.model));
   const name = useModelName(g.code, g.model);
   const ink = inkOn(body);
+  const { knob: look, trim } = lookOf(g.model?.n ?? name);
   const params = g.model?.p ?? [];
   const cols = params.length <= 1 ? 1 : width < 150 ? 2 : 3;
   const knob = Math.max(30, Math.min(46, Math.floor((width - 24) / cols - 16)));
@@ -57,19 +59,23 @@ export function PedalFace({ width, ...g }: GearProps & { width: number }) {
           <span className={jack} />
         </div>
         <div className="relative flex flex-col items-center gap-2 rounded-xl px-3 pt-5 pb-4" style={style}>
+          {["-left-1.5", "-right-1.5"].map((side) => (
+            <span key={side} aria-hidden className={`absolute top-16 h-7 w-1.5 rounded-[2px] bg-[linear-gradient(180deg,#eceef2,#6f727a)] ${side}`} />
+          ))}
           {["top-2 left-2", "top-2 right-2", "bottom-2.5 left-2", "bottom-2.5 right-2"].map((at) => (
             <span key={at} aria-hidden className={`${screw} ${at}`} />
           ))}
         {params.length > 0 && (
           <div className="grid w-full justify-items-center gap-x-1 gap-y-2.5" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
             {params.map((k) => (
-              <KnobControl key={k.id} knob={k} value={g.values[k.id]} onChange={(v) => g.onParam(k.id, v)} size={knob} ink={ink} />
+              <KnobControl key={k.id} knob={k} value={g.values[k.id]} onChange={(v) => g.onParam(k.id, v)} size={knob} ink={ink} look={look} />
             ))}
           </div>
         )}
+        {trim === 1 && <span aria-hidden className="-mx-3 h-[9px] self-stretch opacity-35" style={{ background: `repeating-linear-gradient(180deg, ${ink} 0 1.5px, transparent 1.5px 3.75px)` }} />}
         {/* The name, large, as it is printed on a real box */}
-        <div className="mt-1 w-full text-center" style={{ color: ink }}>
-          <h3 className="text-[17px] leading-[1.05] font-extrabold tracking-tight text-balance uppercase italic">{name}</h3>
+        <div className={`mt-1 w-full text-center ${trim === 2 ? "rounded-md border px-0 py-1.5" : ""}`} style={{ color: ink, borderColor: `${ink}66` }}>
+          <h3 className={`text-[17px] leading-[1.05] font-extrabold tracking-tight text-balance uppercase ${trim === 0 ? "italic" : ""}`}>{name}</h3>
           <p className="mt-1 truncate border-t border-current/30 pt-0.5 text-[10px] font-medium tracking-[0.14em] uppercase opacity-75">{g.model?.c || MODULE_NAMES[g.module]}</p>
         </div>
         <span aria-hidden className={`mt-1 size-2.5 rounded-full shadow-[0_0_0_2px_rgb(0_0_0/0.35)] ${g.on ? "bg-[radial-gradient(circle_at_35%_30%,#ffd0d0,#ff2d2d_60%)] shadow-[0_0_8px_2px_rgb(255_60_60/0.75)]" : "bg-black/40"}`} />

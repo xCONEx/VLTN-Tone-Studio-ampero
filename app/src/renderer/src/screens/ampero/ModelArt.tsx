@@ -3,11 +3,9 @@
 import { memo, useId } from "react";
 import { pictureUrl, type AmperoModel } from "@/ampero/catalog";
 import { inkOn, shade, useBodyColor } from "./pedal-art";
+import { lookOf } from "./pedal-look";
 
 const MODULE = { amp: 4, preAmp: 5, cab: 6, ir: 7 };
-
-/** A small number that stays the same for a name: it chooses knob style and trim, so neighbours do not look alike */
-const hash = (text: string) => [...text].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 
 /** The name on one or two lines, with the letter size that fits `width` */
 function lines(name: string, width: number, max: number) {
@@ -22,18 +20,11 @@ function lines(name: string, width: number, max: number) {
   return { out, size: Math.min(max, width / (longest * 0.74)) };
 }
 
-const KNOBS = [
-  { skirt: "#111113", cap: ["#4a4a50", "#0c0c0e"], mark: "#ffffff" },
-  { skirt: "#70737b", cap: ["#ffffff", "#8d9097"], mark: "#141416" },
-  { skirt: "#b9ae93", cap: ["#fffaea", "#d8cba9"], mark: "#2a2418" },
-];
-
 export const ModelArt = memo(function ModelArt({ model, name }: { model: AmperoModel; name: string }) {
   const body = useBodyColor(pictureUrl(model));
   const id = useId();
   const ink = inkOn(body);
-  const seed = hash(model.n);
-  const knob = KNOBS[seed % KNOBS.length];
+  const { knob, trim } = lookOf(model.n);
   const controls = model.p.filter((p) => p.t === 0).slice(0, 6);
   const turn = (p: AmperoModel["p"][number]) => -135 + ((p.def - p.min) / (p.max - p.min || 1)) * 270;
 
@@ -126,7 +117,6 @@ export const ModelArt = memo(function ModelArt({ model, name }: { model: AmperoM
   const r = rows.length === 2 ? 7.2 : controls.length === 3 ? 8.4 : 10;
   const split = lines(name, 66, 13);
   const title = { out: split.out, size: Math.min(split.size, split.out.length === 1 ? 13 : 10.5) };
-  const trim = seed % 3;
   return (
     <svg viewBox="0 0 100 120" className={svg} aria-hidden>
       {defs}

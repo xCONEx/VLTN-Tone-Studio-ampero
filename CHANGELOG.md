@@ -2,6 +2,11 @@
 
 All notable changes to VLTN Tone Studio. Versions match `app/package.json` and the GitHub Releases. The release workflow copies the section of the version it publishes into the release notes.
 
+## [1.1.0-ampero.19] - 2026-12-12
+
+### Changed
+- The pedals on the Rig follow their catalog drawings: each model has its own knob style (black, silver or cream) and trim, and side jacks.
+
 ## [1.1.0-ampero.18] - 2026-12-12
 
 ### Changed

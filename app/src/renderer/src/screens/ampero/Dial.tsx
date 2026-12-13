@@ -1,4 +1,5 @@
 import { useId, useRef } from "react";
+import { KNOBS, type KnobLook } from "./pedal-look";
 
 interface DialProps {
   label: string;
@@ -11,13 +12,15 @@ interface DialProps {
   display: string;
   /** Colour of the writing and the arc, for the surface the knob sits on */
   ink?: string;
+  /** Colours of the knob itself; silver by default */
+  look?: KnobLook;
   onChange: (value: number) => void;
 }
 
 const SWEEP = 270;
 
 /** A round knob. Drag up or down to turn it, double-click for the default, arrow keys for single steps. */
-export function Dial({ label, value, min, max, step, def, size = 44, display, ink, onChange }: DialProps) {
+export function Dial({ label, value, min, max, step, def, size = 44, display, ink, look = KNOBS[1]!, onChange }: DialProps) {
   const drag = useRef<{ y: number; value: number } | null>(null);
   const span = max - min || 1;
   const turn = (value - min) / span;
@@ -65,15 +68,14 @@ export function Dial({ label, value, min, max, step, def, size = 44, display, in
         {/* A turned metal cap, lit from the upper left */}
         <defs>
           <radialGradient id={metal} cx="35%" cy="28%" r="80%">
-            <stop offset="0" stopColor="#fdfdfd" />
-            <stop offset="0.5" stopColor="#c3c6cc" />
-            <stop offset="1" stopColor="#6d7077" />
+            <stop offset="0" stopColor={look.cap[0]} />
+            <stop offset="1" stopColor={look.cap[1]} />
           </radialGradient>
         </defs>
         <circle cx={r} cy={r + 1.5} r={r - 6} fill="rgb(0 0 0 / 0.45)" />
-        <circle cx={r} cy={r} r={r - 6} fill={`url(#${metal})`} stroke="rgb(0 0 0 / 0.45)" />
+        <circle cx={r} cy={r} r={r - 6} fill={look.skirt} stroke="rgb(0 0 0 / 0.45)" />
         <circle cx={r} cy={r} r={r - 9} fill={`url(#${metal})`} stroke="rgb(255 255 255 / 0.55)" strokeWidth={0.75} />
-        <line x1={r} y1={r} x2={r + (r - 9) * Math.sin((angle * Math.PI) / 180)} y2={r - (r - 9) * Math.cos((angle * Math.PI) / 180)} stroke="#141416" strokeWidth={2.5} strokeLinecap="round" />
+        <line x1={r} y1={r} x2={r + (r - 9) * Math.sin((angle * Math.PI) / 180)} y2={r - (r - 9) * Math.cos((angle * Math.PI) / 180)} stroke={look.mark} strokeWidth={2.5} strokeLinecap="round" />
       </svg>
       <span className="max-w-full truncate text-[10px] font-medium opacity-80">{label}</span>
     </div>

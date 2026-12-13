@@ -1,3 +1,4 @@
+import type { KnobLook } from "./pedal-look";
 import { formatValue, type AmperoKnob } from "@/ampero/catalog";
 import { Dial } from "./Dial";
 
@@ -14,7 +15,7 @@ export function Switch({ label, on, onChange }: { label: string; on: boolean; on
 }
 
 /** A knob, a list of options or a switch, whichever the editor defines for this parameter. */
-export function KnobControl({ knob, value, onChange, size, ink }: { knob: AmperoKnob; value: number; onChange: (v: number) => void; size?: number; ink?: string }) {
+export function KnobControl({ knob, value, onChange, size, ink, look }: { knob: AmperoKnob; value: number; onChange: (v: number) => void; size?: number; ink?: string; look?: KnobLook }) {
   if (knob.t === 3)
     return (
       <div className="flex flex-col items-center gap-1 text-center" style={{ color: ink }}>
@@ -40,5 +41,5 @@ export function KnobControl({ knob, value, onChange, size, ink }: { knob: Ampero
       </label>
     );
   }
-  return <Dial label={knob.n} value={value} min={knob.min} max={knob.max} step={knob.step} def={knob.def} size={size} ink={ink} display={formatValue(value, knob.step)} onChange={onChange} />;
+  return <Dial look={look} label={knob.n} value={value} min={knob.min} max={knob.max} step={knob.step} def={knob.def} size={size} ink={ink} display={formatValue(value, knob.step)} onChange={onChange} />;
 }
