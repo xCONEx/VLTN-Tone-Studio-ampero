@@ -19,6 +19,8 @@ Feito sobre o [VLTN Tone Studio](https://github.com/grzmol/VLTN-Tone-Studio).
 
 </div>
 
+> Os nomes e as imagens dos efeitos, inclusive os que vão dentro dos instaladores, são da [Hotone](https://www.hotone.com), criadora da Ampero II e do editor oficial. Este projeto é independente, sem vínculo ou endosso da Hotone.
+
 > **Beta.** Faça backup antes de usar. A gravação foi testada em uma Ampero II Stomp real, em slots vazios e com leitura de volta. Ainda não foram testados: o app no Windows, o afinador com guitarra tocando e o controle pelo celular em um celular de verdade.
 
 As telas abaixo usam a pedaleira simulada.
