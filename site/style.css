@@ -150,6 +150,15 @@ nav a.ghbtn { display: inline-flex; }
 
 footer { border-top: 1px solid var(--line); padding: 34px 16px; display: grid; justify-items: center; text-align: center; gap: 6px; font-size: 13px; }
 
+.vs-grid { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 16px; align-items: start; margin: 32px 0 20px; }
+.vs-card { border: 1px solid var(--line); border-radius: 18px; background: var(--panel); padding: 24px; }
+.vs-card.htn { border-color: var(--amber); box-shadow: 0 0 40px #f2a93b26; }
+.vs-card.htn h3 { color: var(--amber); }
+.vs-card ul { list-style: none; margin: 16px 0 0; padding: 0; }
+.vs-card li { padding: 10px 0; border-top: 1px solid var(--line); color: var(--dim); }
+.vs-card.htn li { color: var(--ink); }
+@media (max-width: 880px) { .vs-grid { grid-template-columns: 1fr; } }
+
 @media (max-width: 880px) {
   nav a:not(.btn) { display: none; }
   .hero { grid-template-columns: 1fr; padding-top: 100px; }
