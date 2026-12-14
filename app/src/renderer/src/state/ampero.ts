@@ -655,7 +655,7 @@ export const useAmpero = create<AmperoState>((set, get) => {
           set({ backupProgress: { done: k + 1, total: slots.length } });
         }
         const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
-        downloadBackupZip(stamp, items, get().firmware);
+        downloadBackupZip(stamp, items, get().firmware, useAliases.getState().all);
       } catch (e) {
         failFor(s)(e);
       } finally {

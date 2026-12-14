@@ -2,6 +2,11 @@
 
 All notable changes to VLTN Tone Studio. Versions match `app/package.json` and the GitHub Releases. The release workflow copies the section of the version it publishes into the release notes.
 
+## [1.1.0-ampero.25] - 2026-12-14
+
+### Added
+- **IRs and NAMs found by name** (Ampero, experimental): exporting a preset also saves a `.names.json` file with the names of the User IRs, NAM models and Sound Clones it uses. Add it to *Install new presets* and they are found on the pedal, or among the chosen files, without picking slots. Choosing them by hand works as before, and overrides what was found.
+
 ## [1.1.0-ampero.24] - 2026-12-13
 
 ### Added

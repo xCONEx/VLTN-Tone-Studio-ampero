@@ -77,3 +77,56 @@ export function packSlots(names: readonly string[], first: number, count: number
   if (free.length < count) throw new Error(`There are ${free.length} empty slots from there on, and the pack has ${count} presets.`);
   return free.slice(0, count);
 }
+
+// A preset has no room for the name of a file it uses, so the names travel beside it, in `<preset>.names.json`.
+type Names = Readonly<Record<string, string>>;
+
+/** The text of the names file of a preset, or null when no file it uses has a name. */
+export function namesFile(preset: Uint8Array, names: Names): string | null {
+  const found = refsOf(preset).flatMap((c) => (names[String(c)] ? [[String(c), names[String(c)]]] : []));
+  return found.length ? JSON.stringify({ amperoNames: 1, names: Object.fromEntries(found) }, null, 2) : null;
+}
+
+export function readNamesFile(text: string): Record<string, string> {
+  const names = (JSON.parse(text) as { amperoNames?: unknown; names?: unknown } | null) ?? {};
+  if (names.amperoNames !== 1 || !names.names || typeof names.names !== "object") throw new Error("This is not a names file of a preset.");
+  return Object.fromEntries(Object.entries(names.names).filter((e): e is [string, string] => typeof e[1] === "string"));
+}
+
+/** Where a preset's file comes from: left where it is, another slot of the pedal, or a file of the pack sent to a free slot. */
+export interface Source {
+  /** "keep", "slot:<code>" or "file:<index>" */
+  from: string;
+  /** Free slot a pack file is sent to, 0-based */
+  to?: number;
+}
+
+const plain = (name: string) => name.trim().slice(0, 16).trim().toLowerCase();
+
+/**
+ * Find each named file by its name: first on the pedal (its own slot wins), then among the pack's files. A name that is nowhere gets no
+ * source. `device` is what the pedal lists, `names` that with the typed names over it.
+ */
+export function sourcesByName(codes: readonly number[], wanted: Names, device: Names, names: Names, files: readonly { kind: RefKind; name: string }[]): Record<number, Source> {
+  const out: Record<number, Source> = {};
+  const taken = new Set<number>();
+  for (const code of codes) {
+    const name = plain(wanted[String(code)] ?? "");
+    const kind = kindOf(code);
+    if (!name || !kind) continue;
+    const { base, slots } = KINDS[kind];
+    const all = [code, ...Array.from({ length: slots }, (_, i) => base + i)];
+    // A typed name can outlive its file: only a slot the pedal lists can be used (its Sound Clone table is not known)
+    const there = all.filter((c) => kind === "clone" || device[String(c)]).find((c) => [names[String(c)], device[String(c)]].some((n) => n !== undefined && plain(n) === name));
+    if (there !== undefined) {
+      out[code] = { from: there === code ? "keep" : `slot:${there}` };
+      continue;
+    }
+    const file = files.findIndex((f) => f.kind === kind && plain(f.name) === name);
+    const free = all.find((c) => !device[String(c)] && !taken.has(c));
+    if (file < 0 || free === undefined) continue;
+    taken.add(free);
+    out[code] = { from: `file:${file}`, to: free - base };
+  }
+  return out;
+}

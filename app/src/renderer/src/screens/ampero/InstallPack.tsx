@@ -3,16 +3,9 @@ import { useMemo, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { decodePrst, presetName } from "@/ampero/lib/files.mjs";
 import { useAliases } from "@/ampero/names";
-import { KINDS, kindOf, packRefs, packSlots, refLabel, relink, type PackPreset } from "@/ampero/pack";
+import { KINDS, kindOf, packRefs, packSlots, readNamesFile, refLabel, relink, sourcesByName, type PackPreset, type Source } from "@/ampero/pack";
 import { readUpload, type Upload } from "@/ampero/transfer";
 import { useAmpero } from "@/state/ampero";
-
-interface Source {
-  /** "keep", "slot:<code>" (a file already on the pedal) or "file:<index>" (one of the pack's files) */
-  from: string;
-  /** Free slot a pack file is sent to, 0-based */
-  to?: number;
-}
 
 export function InstallPack() {
   const s = useAmpero(useShallow((st) => ({ ready: st.status === "ready", names: st.names, edited: st.edited, busy: st.scanning || st.saving || st.loading || st.swapping, organizing: st.organizing, notice: st.notice, install: st.installPack })));
@@ -25,7 +18,9 @@ export function InstallPack() {
   const [sources, setSources] = useState<Record<number, Source>>({});
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  const [wanted, setWanted] = useState<Record<string, string>>({});
   const refs = useMemo(() => packRefs(presets), [presets]);
+  const auto = useMemo(() => sourcesByName(refs.map((r) => r.code), wanted, device, names, files), [refs, wanted, device, names, files]);
   const empty = s.names.map((n, i) => (n.trim() === "Empty" ? i : -1)).filter((i) => i >= 0);
   const slots = useMemo(() => {
     if (!presets.length || first === "") return null;
@@ -42,15 +37,25 @@ export function InstallPack() {
     const made: PackPreset[] = [];
     const extra: Upload[] = [];
     const problems: string[] = [];
+    const found: Record<string, string> = {};
+    const unclear = new Set<string>();
     for (const f of Array.from(list)) {
       try {
         const bytes = new Uint8Array(await f.arrayBuffer());
         if (/\.prst$/i.test(f.name)) made.push({ file: f.name, preset: decodePrst(bytes) });
-        else extra.push(readUpload(f.name, bytes));
+        else if (/\.json$/i.test(f.name)) {
+          for (const [code, name] of Object.entries(readNamesFile(new TextDecoder().decode(bytes)))) {
+            if (found[code] !== undefined && found[code] !== name) unclear.add(code);
+            found[code] = name;
+          }
+        } else extra.push(readUpload(f.name, bytes));
       } catch (e) {
         problems.push(`${f.name}: ${e instanceof Error ? e.message : String(e)}`);
       }
     }
+    // Two presets that call the same slot by different names: left for the person to choose
+    for (const code of unclear) delete found[code];
+    setWanted(found);
     setPresets(made);
     setFiles(extra);
     setSources({});
@@ -58,7 +63,7 @@ export function InstallPack() {
     setError(problems.join(" ") || (made.length ? null : "Choose at least one .prst preset."));
   };
 
-  const sourceOf = (code: number): Source => sources[code] ?? { from: "keep" };
+  const sourceOf = (code: number): Source => sources[code] ?? auto[code] ?? { from: "keep" };
   const waiting = refs.some((r) => sourceOf(r.code).from.startsWith("file:") && sourceOf(r.code).to === undefined);
 
   const install = async () => {
@@ -92,8 +97,8 @@ export function InstallPack() {
         <h2 className="text-lg font-semibold">Install new presets</h2>
         <span className="text-xs text-led-warn">experimental</span>
         <span className="flex-1" />
-        <button type="button" disabled={!s.ready || s.busy} onClick={() => input.current?.click()} className="rounded-pill bg-white/10 px-4 py-1.5 enabled:hover:bg-white/20 disabled:opacity-40">Choose .prst, .wav and .nam files…</button>
-        <input ref={input} type="file" multiple accept=".prst,.wav,.nam,.namb" hidden onChange={(e) => { const list = e.target.files; if (list?.length) void choose(list).finally(() => (e.target.value = "")); }} />
+        <button type="button" disabled={!s.ready || s.busy} onClick={() => input.current?.click()} className="rounded-pill bg-white/10 px-4 py-1.5 enabled:hover:bg-white/20 disabled:opacity-40">Choose .prst, .wav, .nam and .names.json files…</button>
+        <input ref={input} type="file" multiple accept=".prst,.wav,.nam,.namb,.json" hidden onChange={(e) => { const list = e.target.files; if (list?.length) void choose(list).finally(() => (e.target.value = "")); }} />
       </div>
       <p className="text-xs text-silkscreen-3">The presets go to empty slots. If they ask for a User IR, NAM model or Sound Clone whose slot holds something else on your pedal, point them somewhere else here: only the new presets change.</p>
       {presets.length > 0 && (
@@ -124,6 +129,7 @@ export function InstallPack() {
                     <span className="w-56">
                       <b className="font-medium">{refLabel(code)}</b>
                       <span className="block text-xs text-silkscreen-3">on your pedal: {mine ?? (kind === "clone" ? "name unknown" : "free")}</span>
+                      {wanted[String(code)] && <span className={`block text-xs ${auto[code] ? "text-silkscreen-3" : "text-led-warn"}`}>wants “{wanted[String(code)]}”: {auto[code] ? "found by name" : "not found"}</span>}
                     </span>
                     <span className="min-w-0 flex-1 truncate text-xs text-silkscreen-3" title={usedBy.join("\n")}>used by {usedBy.join(", ")}</span>
                     <select value={source.from} onChange={(e) => set({ from: e.target.value })} aria-label={`Source for ${refLabel(code)}`} className={`${field} w-72`}>

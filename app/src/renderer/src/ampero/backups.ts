@@ -2,6 +2,7 @@
 // that turns out wrong can be taken back. The copies are the plain 5072-byte patch as the pedal sent it. They live in localStorage (about
 // 7 KB each; the oldest go first past MAX_BACKUPS) and can be exported to a file.
 import { encodePrst, presetOfDump, prstFileName } from "./lib/files.mjs";
+import { namesFile } from "./pack";
 import { PATCH_BYTES } from "./lib/protocol.mjs";
 import { makeZip } from "./zip.mjs";
 
@@ -93,6 +94,8 @@ export function parseExport(text: string): { slot: number; name: string; raw: Ui
   }
 }
 
+const namesFileName = (slot: number, name: string) => prstFileName(slot, name).replace(/\.prst$/, ".names.json");
+
 /** Saves a file through the browser's download. */
 export function downloadBlob(filename: string, blob: Blob): void {
   const url = URL.createObjectURL(blob);
@@ -106,13 +109,21 @@ export function downloadBlob(filename: string, blob: Blob): void {
 }
 
 /** One patch dump as a `.prst` file that Hotone's editor, or Tone Studio on any Ampero II, can import. */
-export function downloadPrst(slot: number, name: string, dump: Uint8Array): void {
-  downloadBlob(prstFileName(slot, name), new Blob([encodePrst(presetOfDump(dump)) as BlobPart], { type: "application/octet-stream" }));
+export function downloadPrst(slot: number, name: string, dump: Uint8Array, names: Readonly<Record<string, string>> = {}): void {
+  const preset = presetOfDump(dump);
+  downloadBlob(prstFileName(slot, name), new Blob([encodePrst(preset) as BlobPart], { type: "application/octet-stream" }));
+  const text = namesFile(preset, names);
+  if (text) downloadText(namesFileName(slot, name), text);
 }
 
 /** Every patch as `.prst` files in one ZIP, with the Tone Studio backup file beside them. */
-export function downloadBackupZip(stamp: string, items: readonly { slot: number; name: string; raw: Uint8Array }[], firmware: string): void {
-  const files = items.map((i) => ({ name: `presets/${prstFileName(i.slot, i.name)}`, data: encodePrst(presetOfDump(i.raw)) }));
+export function downloadBackupZip(stamp: string, items: readonly { slot: number; name: string; raw: Uint8Array }[], firmware: string, names: Readonly<Record<string, string>> = {}): void {
+  const files = items.flatMap((i) => {
+    const preset = presetOfDump(i.raw);
+    const text = namesFile(preset, names);
+    const prst = { name: `presets/${prstFileName(i.slot, i.name)}`, data: encodePrst(preset) };
+    return text ? [prst, { name: `presets/${namesFileName(i.slot, i.name)}`, data: new TextEncoder().encode(text) }] : [prst];
+  });
   downloadBlob(`ampero-ii-backup-${stamp}.zip`, makeZip([...files, { name: "tone-studio-backup.json", data: new TextEncoder().encode(exportText(items, firmware)) }]));
 }
 

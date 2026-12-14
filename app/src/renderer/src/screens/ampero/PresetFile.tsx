@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { downloadPrst } from "@/ampero/backups";
 import { decodePrst, presetName } from "@/ampero/lib/files.mjs";
+import { useAliases } from "@/ampero/names";
 import { useAmpero } from "@/state/ampero";
 
 export function PresetFile({ slot }: { slot: number }) {
@@ -16,7 +17,7 @@ export function PresetFile({ slot }: { slot: number }) {
     const dump = slot === s.current && !s.edited ? s.patch?.raw : await s.readSlot(slot);
     if (!dump) return;
     try {
-      downloadPrst(slot, s.name, dump);
+      downloadPrst(slot, s.name, dump, useAliases.getState().all);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
