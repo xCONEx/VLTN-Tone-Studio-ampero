@@ -148,6 +148,11 @@ export interface AmperoState {
   /** Drop the live edits: select the stored patch again */
   discard(): Promise<void>;
   setScene(scene: number): void;
+  /** Knob, volume and block edits since the patch was read, newest last: undone and redone one at a time */
+  canUndo: boolean;
+  canRedo: boolean;
+  undo(): Promise<void>;
+  redo(): Promise<void>;
   setBlock(position: number, on: boolean): void;
   /** Build a recipe of the tone creator into an empty slot, with its three scenes, and go to it */
   createTone(recipe: Recipe, slot: number): Promise<boolean>;
@@ -206,6 +211,32 @@ export const useAmpero = create<AmperoState>((set, get) => {
     if (session === s) fail(e);
   };
 
+  /** Undo history of knob, volume and block edits. A change of the same control within a second is one step (a drag). */
+  type Edit = { key: string; scene: number; kind: "param" | "volume" | "block"; sid: number; paramId: number; from: number; to: number; at: number };
+  let history: Edit[] = [];
+  let future: Edit[] = [];
+  const syncHistory = () => set({ canUndo: history.length > 0, canRedo: future.length > 0 });
+  const clearHistory = () => {
+    history = [];
+    future = [];
+    syncHistory();
+  };
+  const record = (e: Omit<Edit, "at">) => {
+    if (e.from === e.to) return;
+    const now = Date.now();
+    const last = history[history.length - 1];
+    if (last && last.key === e.key && last.scene === e.scene && now - last.at < 1000) {
+      last.to = e.to;
+      last.at = now;
+      if (last.from === last.to) history.pop();
+    } else {
+      history.push({ ...e, at: now });
+      if (history.length > 100) history.shift();
+    }
+    future = [];
+    syncHistory();
+  };
+
   /** The patch as the pedal stores it, as far as it is known. `keep` holds the stored copy known before a lost connection. */
   const adopt = (idx: number, patch: Patch, scene: number, keep = false) => {
     if (!keep) {
@@ -213,6 +244,7 @@ export const useAmpero = create<AmperoState>((set, get) => {
       baselineRaw = patch.raw ?? null;
       baselineName = patch.name;
       baselineSlot = idx;
+      clearHistory();
     }
     seen.set(idx, patch);
     lastPatchRead = Date.now();
@@ -443,6 +475,33 @@ export const useAmpero = create<AmperoState>((set, get) => {
     return loading || saving || scanning || swapping || sceneLocked || !patch ? null : session;
   };
 
+  /** Put one recorded edit back to `value`, without recording it again. The pedal goes to the scene of the edit first. */
+  const replay = async (e: Edit, value: number) => {
+    if (flushing) await flushDone;
+    const s = editable();
+    const patch = get().patch;
+    if (!s || !patch) return;
+    if (get().scene !== e.scene) {
+      set({ scene: e.scene });
+      lastOwnWrite = Date.now();
+      await s.setScene(e.scene).catch(failFor(s));
+    }
+    if (e.kind === "param") {
+      const params = patch.params.map((sc, i) => (i === e.scene ? sc.map((slot, k) => (k === e.sid ? slot.map((v, q) => (q === e.paramId ? value : v)) : slot)) : sc));
+      markEdited({ ...patch, params });
+      pending.set(`${e.sid}:${e.paramId}`, [e.sid, e.paramId, value]);
+      flush();
+    } else if (e.kind === "volume") {
+      markEdited({ ...patch, volumes: patch.volumes.map((v, i) => (i === e.scene ? value : v)) });
+      pending.set(`volume:${e.scene}`, [-1, e.scene, value]);
+      flush();
+    } else {
+      markEdited({ ...patch, onoff: patch.onoff.map((row, i) => (i === e.scene ? row.map((v, k) => (k === e.sid ? value : v)) : row)) });
+      lastOwnWrite = Date.now();
+      s.setBlock(e.paramId, value === 1).catch(failFor(s));
+    }
+  };
+
   return {
     status: "idle",
     error: null,
@@ -453,6 +512,8 @@ export const useAmpero = create<AmperoState>((set, get) => {
     patch: null,
     scene: 0,
     sceneLocked: false,
+    canUndo: false,
+    canRedo: false,
     edited: false,
     summaries: {},
     summaryDone: 0,
@@ -677,6 +738,7 @@ export const useAmpero = create<AmperoState>((set, get) => {
       if (patch.codes[sid] === code) return;
       models.set(sid, [patch.modules[sid], code]);
       lastOwnWrite = Date.now();
+      clearHistory();
       set({ swapping: true, edited: true, patch: { ...patch, codes: patch.codes.map((c, i) => (i === sid ? code : c)) } });
       if (swapping) return; // the loop already running takes it from the queue
       const mine = intent;
@@ -802,6 +864,7 @@ export const useAmpero = create<AmperoState>((set, get) => {
     },
 
     async save() {
+      clearHistory();
       const s = editable();
       const { current } = get();
       if (!s || current === null) return;
@@ -856,6 +919,22 @@ export const useAmpero = create<AmperoState>((set, get) => {
       if (mine === intent && session === s) await doSelect(c);
     },
 
+    async undo() {
+      const e = history.pop();
+      if (!e) return;
+      future.push(e);
+      syncHistory();
+      await replay(e, e.from);
+    },
+
+    async redo() {
+      const e = future.pop();
+      if (!e) return;
+      history.push(e);
+      syncHistory();
+      await replay(e, e.to);
+    },
+
     setScene(scene) {
       const { loading, saving, scanning, swapping, patch } = get();
       const s = session;
@@ -870,6 +949,7 @@ export const useAmpero = create<AmperoState>((set, get) => {
       const { patch, scene } = get();
       if (!s || !patch) return;
       const sid = patch.order[position];
+      record({ key: `block:${sid}`, scene, kind: "block", sid, paramId: position, from: patch.onoff[scene]?.[sid] ? 1 : 0, to: on ? 1 : 0 });
       const onoff = patch.onoff.map((row, s) => (s === scene ? row.map((v, i) => (i === sid ? (on ? 1 : 0) : v)) : row));
       markEdited({ ...patch, onoff });
       lastOwnWrite = Date.now();
@@ -931,6 +1011,7 @@ export const useAmpero = create<AmperoState>((set, get) => {
       ),
 
     setOrder(order) {
+      clearHistory();
       const s = editable();
       const { patch } = get();
       if (!s || !patch) return;
@@ -943,6 +1024,7 @@ export const useAmpero = create<AmperoState>((set, get) => {
       const { patch, scene } = get();
       if (!editable() || !patch) return;
       const value = Math.round(Math.min(100, Math.max(0, volume)));
+      record({ key: "volume", scene, kind: "volume", sid: 0, paramId: 0, from: patch.volumes[scene] ?? value, to: value });
       markEdited({ ...patch, volumes: patch.volumes.map((v, i) => (i === scene ? value : v)) });
       pending.set(`volume:${scene}`, [-1, scene, value]);
       flush();
@@ -957,6 +1039,7 @@ export const useAmpero = create<AmperoState>((set, get) => {
       if (!knob) return;
       // The pedal keeps float32: hold the same number here, or the read-back after a Save would look different.
       value = Math.fround(Math.min(knob.max, Math.max(knob.min, value)));
+      record({ key: `${sid}:${paramId}`, scene, kind: "param", sid, paramId, from: patch.params[scene]?.[sid]?.[paramId] ?? value, to: value });
       const params = patch.params.map((sc, s) => (s === scene ? sc.map((slot, i) => (i === sid ? slot.map((v, k) => (k === paramId ? value : v)) : slot)) : sc));
       markEdited({ ...patch, params });
       pending.set(`${sid}:${paramId}`, [sid, paramId, value]);

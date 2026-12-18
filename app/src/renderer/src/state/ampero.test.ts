@@ -56,6 +56,32 @@ describe("Ampero store", { timeout: 20000 }, () => {
     expect(knob(pedal.state.saved.get(0)!)).toBe(7);
   });
 
+  it("undoes and redoes knob edits on the pedal, a drag counting as one step", async () => {
+    const { pedal, store } = await connected();
+    const start = store.getState().patch!.params[0]![0]![0]!;
+    store.getState().setParam(0, 0, 20);
+    store.getState().setParam(0, 0, 30);
+    store.getState().setParam(0, 0, 40);
+    expect(store.getState().canUndo).toBe(true);
+    await store.getState().undo();
+    expect(store.getState().canUndo).toBe(false);
+    expect(store.getState().canRedo).toBe(true);
+    expect(store.getState().patch!.params[0]![0]![0]).toBeCloseTo(start, 3);
+    expect(store.getState().edited).toBe(false);
+    await vi.waitFor(() => expect(knob(pedal.state.edit)).toBeCloseTo(start, 3), { timeout: 4000 });
+    await store.getState().redo();
+    expect(store.getState().patch!.params[0]![0]![0]).toBeCloseTo(40, 3);
+    await vi.waitFor(() => expect(knob(pedal.state.edit)).toBeCloseTo(40, 3), { timeout: 4000 });
+  });
+
+  it("forgets the undo history after a Save", async () => {
+    const { store } = await connected();
+    store.getState().setParam(0, 0, 12);
+    expect(store.getState().canUndo).toBe(true);
+    await store.getState().save();
+    expect(store.getState().canUndo).toBe(false);
+  });
+
   it("verifies a Save of a knob with decimals", async () => {
     const { store } = await connected();
     store.getState().setParam(0, 0, 3.3);

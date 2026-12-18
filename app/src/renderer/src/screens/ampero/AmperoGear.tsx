@@ -1,6 +1,7 @@
 import { type CSSProperties } from "react";
 import { pictureUrl, type AmperoModel } from "@/ampero/catalog";
 import { moduleColor, MODULE_NAMES, NAM, namSlot } from "@/ampero/chain";
+import { infoText } from "@/ampero/info";
 import { useModelName } from "@/ampero/names";
 import { inkOn, NAM_PAINT, shade, useBodyColor } from "./pedal-art";
 import { KnobControl, Switch } from "./AmperoControls";
@@ -78,7 +79,7 @@ export function PedalFace({ width, ...g }: GearProps & { width: number }) {
         {nam && <span className="mt-1 rounded bg-[#facc15] px-3 py-0.5 text-sm font-extrabold tracking-[0.2em] text-black">NAM</span>}
         {/* The name, large, as it is printed on a real box */}
         <div className={`mt-1 w-full text-center ${trim === 2 ? "rounded-md border px-0 py-1.5" : ""}`} style={{ color: ink, borderColor: `${ink}66` }}>
-          <h3 className={`text-[17px] leading-[1.05] font-extrabold tracking-tight text-balance uppercase ${trim === 0 ? "italic" : ""}`}>{name}</h3>
+          <h3 title={infoText(g.model?.n)} className={`text-[17px] leading-[1.05] font-extrabold tracking-tight text-balance uppercase ${trim === 0 ? "italic" : ""}`}>{name}</h3>
           <p className="mt-1 truncate border-t border-current/30 pt-0.5 text-[10px] font-medium tracking-[0.14em] uppercase opacity-75">{nam ? `Slot ${namSlot(g.code)}` : g.model?.c || MODULE_NAMES[g.module]}</p>
         </div>
         <span aria-hidden className={`mt-1 size-2.5 rounded-full shadow-[0_0_0_2px_rgb(0_0_0/0.35)] ${g.on ? "bg-[radial-gradient(circle_at_35%_30%,#ffd0d0,#ff2d2d_60%)] shadow-[0_0_8px_2px_rgb(255_60_60/0.75)]" : "bg-black/40"}`} />

@@ -1,6 +1,8 @@
 import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { catalogSource, modelByCode, pictureUrl, searchModels } from "@/ampero/catalog";
 import { displayName, useAliases, useModelName } from "@/ampero/names";
+import { infoOf, infoText } from "@/ampero/info";
+import { checkScene } from "@/ampero/checks";
 import { LevelBar } from "./LevelBar";
 import { BotLoader } from "./BotLoader";
 import { ModelPicker } from "./ModelPicker";
@@ -24,8 +26,23 @@ const GROUPS: { id: ChainGroup; label: string; hint: string }[] = [
 
 /** The Hotone Ampero II rig, laid out like the original: patch title, the chain in three parts, the pedals of the chosen part on a board, and the amp strip. */
 export function AmperoRig() {
-  const s = useAmpero(useShallow((st) => ({ status: st.status, patch: st.patch, current: st.current, scene: st.scene, edited: st.edited, saving: st.saving, loading: st.loading, swapping: st.swapping, locked: st.sceneLocked, name: st.current === null ? "" : (st.names[st.current]?.trim() ?? ""), setScene: st.setScene, discard: st.discard, save: st.save })));
+  const s = useAmpero(useShallow((st) => ({ status: st.status, patch: st.patch, current: st.current, scene: st.scene, edited: st.edited, saving: st.saving, loading: st.loading, swapping: st.swapping, locked: st.sceneLocked, canUndo: st.canUndo, canRedo: st.canRedo, undo: st.undo, redo: st.redo, name: st.current === null ? "" : (st.names[st.current]?.trim() ?? ""), setScene: st.setScene, discard: st.discard, save: st.save })));
+  // Ctrl/Cmd+Z undoes the last knob, volume or block change, with Shift it redoes; not while typing in a field
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "z") return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.isContentEditable || /^(input|textarea|select)$/i.test(el.tagName) && (el as HTMLInputElement).type !== "range")) return;
+      e.preventDefault();
+      const st = useAmpero.getState();
+      if (e.shiftKey) void st.redo();
+      else void st.undo();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   const [group, setGroup] = useState<ChainGroup>("before");
+  const notes = useMemo(() => (s.patch ? checkScene(s.patch, s.scene) : []), [s.patch, s.scene]);
   const zoom = useAmperoZoom((z) => z.zoom);
   const setZoom = useAmperoZoom((z) => z.setZoom);
   const [picking, setPicking] = useState<number | null>(null);
@@ -84,6 +101,12 @@ export function AmperoRig() {
           <button type="button" aria-pressed={creating} title="A ready patch with three scenes, in an empty slot" onClick={() => { setPicking(null); setSettings(false); setArranging(false); setCreating(!creating); }} className="rounded-pill bg-white/10 px-3 py-1.5 hover:bg-white/20 aria-pressed:bg-white/25">
             Create tone
           </button>
+          <button type="button" title="Undo (Ctrl/Cmd+Z)" disabled={!s.canUndo || s.saving || s.loading || s.swapping || s.locked} onClick={() => void s.undo()} className="rounded-pill px-3 py-1.5 text-silkscreen-3 enabled:hover:text-silkscreen disabled:opacity-40">
+            Undo
+          </button>
+          <button type="button" title="Redo (Shift+Ctrl/Cmd+Z)" disabled={!s.canRedo || s.saving || s.loading || s.swapping || s.locked} onClick={() => void s.redo()} className="rounded-pill px-3 py-1.5 text-silkscreen-3 enabled:hover:text-silkscreen disabled:opacity-40">
+            Redo
+          </button>
           <button type="button" disabled={!s.edited || s.saving || s.loading || s.swapping} onClick={() => void s.discard()} className="rounded-pill px-3 py-1.5 text-silkscreen-3 enabled:hover:text-silkscreen disabled:opacity-40">
             Discard
           </button>
@@ -93,6 +116,15 @@ export function AmperoRig() {
         </div>
       </header>
 
+      {notes.length > 0 && (
+        <ul aria-label="Checks" className="flex shrink-0 flex-wrap gap-2 text-xs" data-testid="patch-checks">
+          {notes.map((n) => (
+            <li key={n.text} className={`rounded-pill px-3 py-1 ${n.level === "bad" ? "bg-led-fault/20 text-red-200" : n.level === "warn" ? "bg-led-warn/20 text-amber-200" : "bg-white/10 text-silkscreen-2"}`}>
+              {n.text}
+            </li>
+          ))}
+        </ul>
+      )}
       <nav aria-label="Signal chain" aria-busy={s.loading} className="glass-float flex shrink-0 items-center justify-center gap-6 rounded-xl px-6 py-2.5">
         {GROUPS.map((g) => {
           const members = chain.filter((c) => c.group === g.id);
@@ -313,7 +345,7 @@ function ModelSearch() {
                   <span className="block truncate text-xs text-silkscreen-3">
                     {MODULE_NAMES[model.m]} · {model.c}
                   </span>
-                  {model.d && <span className="block truncate text-xs text-silkscreen-2">{model.d}</span>}
+                  {(infoOf(model.n)?.about || model.d) && <span className="block truncate text-xs text-silkscreen-2" title={infoText(model.n)}>{infoOf(model.n)?.about || model.d}</span>}
                 </span>
                 {blocks.length === 0 ? (
                   <span className="text-xs text-silkscreen-3">no {MODULE_NAMES[model.m]} block</span>

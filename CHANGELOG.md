@@ -2,6 +2,13 @@
 
 All notable changes to VLTN Tone Studio. Versions match `app/package.json` and the GitHub Releases. The release workflow copies the section of the version it publishes into the release notes.
 
+## [1.1.0-ampero.27] - 2026-12-18
+
+### Added
+- **Undo and Redo** (Rig, Ampero): buttons and Ctrl/Cmd+Z (Shift for Redo) for knob, patch volume and block on/off changes. A drag is one step, and the pedal follows each step. The history starts again when another patch is read, a model or the order changes, or you Save.
+- **Notes on the model**: hover a block's name, or read the search results, for what it sounds like, the real gear it is based on and a tip. Texts for 517 models, from geppo1988/hompero-studio (MIT).
+- **Checks** (Rig): chips for the scene being played: patch volume 0, an amp with no CAB or IR on, two cabs stacked, a capture plus a cab, every block off.
+
 ## [1.1.0-ampero.26] - 2026-12-18
 
 ### Added
