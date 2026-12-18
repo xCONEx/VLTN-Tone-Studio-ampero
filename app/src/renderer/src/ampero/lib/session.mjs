@@ -84,6 +84,9 @@ export class AmperoSession {
       }
     } else if ((d[0] & 0xf0) === 0xc0) {
       for (const l of this.listeners) l({ type: "program", program: d[1] });
+    } else if ((d[0] & 0xf0) === 0xb0 && d.length >= 3) {
+      // A Control Change from the pedal or a controller on its port: footswitch actions and the MIDI monitor listen to these
+      for (const l of this.listeners) l({ type: "cc", channel: (d[0] & 0x0f) + 1, cc: d[1], value: d[2] });
     }
   }
 

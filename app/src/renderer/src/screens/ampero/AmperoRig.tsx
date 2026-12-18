@@ -4,6 +4,8 @@ import { displayName, useAliases, useModelName } from "@/ampero/names";
 import { infoOf, infoText } from "@/ampero/info";
 import { checkScene } from "@/ampero/checks";
 import { LevelBar } from "./LevelBar";
+import { PatchOverview } from "./PatchOverview";
+import { FootswitchActions } from "./FootswitchActions";
 import { BotLoader } from "./BotLoader";
 import { ModelPicker } from "./ModelPicker";
 import { PatchSettings } from "./PatchSettings";
@@ -42,6 +44,8 @@ export function AmperoRig() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   const [group, setGroup] = useState<ChainGroup>("before");
+  const [overview, setOverview] = useState(false);
+  const [actions, setActions] = useState(false);
   const notes = useMemo(() => (s.patch ? checkScene(s.patch, s.scene) : []), [s.patch, s.scene]);
   const zoom = useAmperoZoom((z) => z.zoom);
   const setZoom = useAmperoZoom((z) => z.setZoom);
@@ -101,6 +105,12 @@ export function AmperoRig() {
           <button type="button" aria-pressed={creating} title="A ready patch with three scenes, in an empty slot" onClick={() => { setPicking(null); setSettings(false); setArranging(false); setCreating(!creating); }} className="rounded-pill bg-white/10 px-3 py-1.5 hover:bg-white/20 aria-pressed:bg-white/25">
             Create tone
           </button>
+          <button type="button" aria-pressed={actions} onClick={() => setActions(!actions)} className="rounded-pill bg-white/10 px-3 py-1.5 hover:bg-white/20 aria-pressed:bg-white/25">
+            Actions
+          </button>
+          <button type="button" aria-pressed={overview} onClick={() => setOverview(!overview)} className="rounded-pill bg-white/10 px-3 py-1.5 hover:bg-white/20 aria-pressed:bg-white/25">
+            Overview
+          </button>
           <button type="button" title="Undo (Ctrl/Cmd+Z)" disabled={!s.canUndo || s.saving || s.loading || s.swapping || s.locked} onClick={() => void s.undo()} className="rounded-pill px-3 py-1.5 text-silkscreen-3 enabled:hover:text-silkscreen disabled:opacity-40">
             Undo
           </button>
@@ -125,6 +135,8 @@ export function AmperoRig() {
           ))}
         </ul>
       )}
+      {overview && <PatchOverview patch={patch} scene={s.scene} />}
+      {actions && <FootswitchActions />}
       <nav aria-label="Signal chain" aria-busy={s.loading} className="glass-float flex shrink-0 items-center justify-center gap-6 rounded-xl px-6 py-2.5">
         {GROUPS.map((g) => {
           const members = chain.filter((c) => c.group === g.id);

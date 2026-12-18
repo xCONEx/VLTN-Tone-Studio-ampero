@@ -12,3 +12,10 @@ export function sceneLayout(n: number): Record<string, number>;
 export function sections(p: Uint8Array): Map<number, [number, number]>;
 export function scenesOf(p: Uint8Array): number | null;
 export function parseSceneImage(p: Uint8Array): import("./protocol.mjs").Patch;
+export const FS_NAMES: Readonly<Record<number, string>>;
+export interface Controls {
+  footswitches: { code: number; name: string; positions: number[] }[];
+  quick: { pos: number; param: number }[];
+  exp: { targets: { pos: number; param: number }[] }[];
+}
+export function readControls(p: Uint8Array): Controls | null;

@@ -52,3 +52,37 @@ describe("Ampero II Stage patch images", () => {
     assert.deepEqual(legacy.volumes, [40, 41, 42]);
   });
 });
+
+import { readControls } from "../lib/stage.mjs";
+import * as patchLib from "../lib/patch.mjs";
+import { PRESET_BYTES } from "../lib/files.mjs";
+
+describe("controls of a patch", () => {
+  it("are read from a real Stage image", () => {
+    const c = readControls(load("patch_a57_1_midi_cc56.bin"));
+    assert.equal(c.footswitches.length, 7);
+    assert.equal(c.quick.length, 3);
+    assert.equal(c.exp.length, 3);
+    for (const f of c.footswitches) assert.equal(typeof f.name, "string");
+  });
+  it("match what patch.mjs reads on a Stomp-size image", () => {
+    const base = new Uint8Array(PRESET_BYTES);
+    const v = new DataView(base.buffer);
+    let at = 0;
+    [10, 101, 6, 8, 72, 3989, 540, 178, 39, 45].forEach((n, tag) => {
+      v.setUint32(at, tag, true);
+      v.setUint32(at + 4, n, true);
+      at += 8 + n;
+    });
+    const preset = patchLib.setFootswitch(base, 0, 28);
+    const raw = new Uint8Array(4 + preset.length);
+    raw.set(preset, 4);
+    const c = readControls(raw);
+    assert.equal(c.footswitches.length, 3);
+    assert.equal(c.footswitches[0].code, 28);
+    assert.equal(c.footswitches[0].name, "Scene 2");
+    assert.deepEqual(c.footswitches.map((f) => f.code), patchLib.footswitches(preset).map((f) => f.code));
+    assert.deepEqual(c.quick.map((k) => k.pos), patchLib.quickKnobs(preset).map((k) => k.pos));
+    for (let e = 0; e < 2; e++) for (let t = 0; t < 4; t++) assert.equal(c.exp[e].targets[t].pos, patchLib.expTarget(preset, e, t).pos);
+  });
+});

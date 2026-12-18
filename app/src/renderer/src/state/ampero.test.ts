@@ -26,6 +26,9 @@ async function connected() {
   return { pedal, store: useAmpero };
 }
 
+/** A short MIDI message arriving from the (simulated) pedal */
+const midi = (pedal: ReturnType<typeof createMockAmpero>, ...bytes: number[]) => (pedal.input.onmidimessage as unknown as (e: { data: Uint8Array }) => void)({ data: Uint8Array.from(bytes) });
+
 const settled = (store: Awaited<ReturnType<typeof connected>>["store"]) => vi.waitFor(() => expect(store.getState().loading).toBe(false), { timeout: 4000 });
 const knob = (bytes: Uint8Array) => new DataView(bytes.buffer, bytes.byteOffset).getFloat32(249, true);
 
@@ -72,6 +75,38 @@ describe("Ampero store", { timeout: 20000 }, () => {
     await store.getState().redo();
     expect(store.getState().patch!.params[0]![0]![0]).toBeCloseTo(40, 3);
     await vi.waitFor(() => expect(knob(pedal.state.edit)).toBeCloseTo(40, 3), { timeout: 4000 });
+  });
+
+  it("moves a knob by a step on each press of a controller, stops at the limit, and goes back", async () => {
+    const { pedal, store } = await connected();
+    const st = store.getState();
+    const sid = st.patch!.order[0]!;
+    const start = st.patch!.params[0]![sid]![0]!;
+    st.setActionRules(st.current!, [
+      { id: "up", cc: 20, gesture: "single", scenes: [], steps: [{ position: 0, paramId: 0, op: "add", amount: 40 }] },
+      { id: "back", cc: 21, gesture: "single", scenes: [], steps: [{ position: 0, paramId: 0, op: "restore", amount: 0 }] },
+    ]);
+    const press = (cc: number) => {
+      midi(pedal, 0xb0, cc, 127);
+      midi(pedal, 0xb0, cc, 0);
+    };
+    const knobNow = () => store.getState().patch!.params[0]![sid]![0]!;
+    press(20);
+    expect(knobNow()).toBeCloseTo(Math.min(100, start + 40), 3);
+    press(20);
+    press(20);
+    expect(knobNow()).toBe(100);
+    expect(store.getState().lastMidi).toMatch(/Control Change 20/);
+    press(21);
+    expect(knobNow()).toBeCloseTo(start, 3);
+  });
+
+  it("learns the controller number of the next press", async () => {
+    const { pedal, store } = await connected();
+    store.getState().startLearn();
+    midi(pedal, 0xb0, 33, 127);
+    expect(store.getState().learning).toBe(false);
+    expect(store.getState().learnedCc).toBe(33);
   });
 
   it("forgets the undo history after a Save", async () => {

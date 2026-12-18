@@ -7,6 +7,7 @@ import { create } from "zustand";
 import { AmperoError, AmperoSession } from "@/ampero/lib/session.mjs";
 import { parsePatch } from "@/ampero/lib/protocol.mjs";
 import { deviceOfScenes } from "@/ampero/lib/stage.mjs";
+import { GestureDetector, nextValue, ruleApplies, type Gesture, type Rule } from "@/ampero/actions";
 import type { Patch } from "@/ampero/lib/protocol.mjs";
 import { allModels, modelByCode } from "@/ampero/catalog";
 import { useAliases } from "@/ampero/names";
@@ -149,6 +150,17 @@ export interface AmperoState {
   discard(): Promise<void>;
   setScene(scene: number): void;
   /** Knob, volume and block edits since the patch was read, newest last: undone and redone one at a time */
+  /** Footswitch actions by patch slot (see ampero/actions.ts), and the last MIDI message seen on the pedal's port */
+  actionRules: Record<number, Rule[]>;
+  actionsOn: boolean;
+  lastMidi: string | null;
+  /** True while the next controller press is wanted for a rule; the number it was is `learnedCc` */
+  learning: boolean;
+  learnedCc: number | null;
+  setActionRules(slot: number, rules: Rule[]): void;
+  setActionsOn(on: boolean): void;
+  startLearn(): void;
+  stopLearn(): void;
   canUndo: boolean;
   canRedo: boolean;
   undo(): Promise<void>;
@@ -204,6 +216,16 @@ const messageOf = (e: unknown) => (e instanceof AmperoError || e instanceof Erro
 /** A Stomp patch has three scenes; the screens show the third while the pedal is in a fourth or fifth, with editing off. A Stage has five. */
 const sceneState = (scene: number, count = 3) => ({ scene: Math.min(scene, count - 1), sceneLocked: scene > count - 1 });
 
+const RULES_KEY = "ampero-actions-v1";
+function loadRules(): Record<number, Rule[]> {
+  try {
+    const v = JSON.parse(localStorage.getItem(RULES_KEY) ?? "{}");
+    return v && typeof v === "object" ? v : {};
+  } catch {
+    return {};
+  }
+}
+
 export const useAmpero = create<AmperoState>((set, get) => {
   const fail = (e: unknown) => set({ status: "error", error: messageOf(e), loading: false, swapping: false });
   /** A failure of a session that has since been closed or replaced says nothing about the pedal now in use */
@@ -245,6 +267,7 @@ export const useAmpero = create<AmperoState>((set, get) => {
       baselineName = patch.name;
       baselineSlot = idx;
       clearHistory();
+      originals.clear();
     }
     seen.set(idx, patch);
     lastPatchRead = Date.now();
@@ -475,6 +498,28 @@ export const useAmpero = create<AmperoState>((set, get) => {
     return loading || saving || scanning || swapping || sceneLocked || !patch ? null : session;
   };
 
+  /** Values of the knobs before footswitch actions moved them, by scene, slot and knob; forgotten when the patch is read again */
+  const originals = new Map<string, number>();
+  const runRules = (cc: number, gesture: Gesture) => {
+    const { actionsOn, actionRules, current, patch, scene } = get();
+    if (!actionsOn || current === null || !patch) return;
+    for (const rule of actionRules[current] ?? []) {
+      if (!ruleApplies(rule, cc, gesture, scene)) continue;
+      for (const step of rule.steps) {
+        const sid = patch.order[step.position];
+        if (sid === undefined || patch.modules[sid] === 0xff) continue;
+        const knob = modelByCode(patch.codes[sid]!)?.p.find((k) => k.id === step.paramId);
+        if (!knob) continue;
+        const now = get().patch!.params[scene]?.[sid]?.[step.paramId];
+        if (now === undefined) continue;
+        const key = `${scene}:${sid}:${step.paramId}`;
+        if (!originals.has(key)) originals.set(key, now);
+        get().setParam(sid, step.paramId, nextValue(step.op, now, step.amount, knob.min, knob.max, originals.get(key)!));
+      }
+    }
+  };
+  const detector = new GestureDetector(runRules, (cc) => (get().actionRules[get().current ?? -1] ?? []).some((r) => r.cc === cc && r.gesture === "double"));
+
   /** Put one recorded edit back to `value`, without recording it again. The pedal goes to the scene of the edit first. */
   const replay = async (e: Edit, value: number) => {
     if (flushing) await flushDone;
@@ -514,6 +559,30 @@ export const useAmpero = create<AmperoState>((set, get) => {
     sceneLocked: false,
     canUndo: false,
     canRedo: false,
+    actionRules: loadRules(),
+    actionsOn: true,
+    lastMidi: null,
+    learning: false,
+    learnedCc: null,
+    setActionRules(slot, rules) {
+      const next = { ...get().actionRules, [slot]: rules };
+      if (rules.length === 0) delete next[slot];
+      set({ actionRules: next });
+      try {
+        localStorage.setItem(RULES_KEY, JSON.stringify(next));
+      } catch {
+        /* storage full or off: the rules stay for this session */
+      }
+    },
+    setActionsOn(on) {
+      set({ actionsOn: on });
+    },
+    startLearn() {
+      set({ learning: true, learnedCc: null });
+    },
+    stopLearn() {
+      set({ learning: false });
+    },
     edited: false,
     summaries: {},
     summaryDone: 0,
@@ -802,8 +871,14 @@ export const useAmpero = create<AmperoState>((set, get) => {
             if (pollTimer) clearInterval(pollTimer);
             set({ status: "error", pedalTuner: false, loading: false, swapping: false, error: "The Ampero was unplugged. Looking for it again…" });
           } else if (e.type === "program") {
+            set({ lastMidi: `Program Change ${e.program}` });
             setTimeout(() => void poll(true), 60);
+          } else if (e.type === "cc") {
+            set({ lastMidi: `Control Change ${e.cc} = ${e.value} (channel ${e.channel})` });
+            if (get().learning && e.value >= 64) set({ learning: false, learnedCc: e.cc });
+            else if (!get().learning) detector.input(e.cc, e.value);
           } else if (e.type === "scene") {
+            set({ lastMidi: `Scene ${e.scene + 1}` });
             set(sceneState(e.scene, get().patch?.scenes));
             setTimeout(() => void poll(true), 30);
           }

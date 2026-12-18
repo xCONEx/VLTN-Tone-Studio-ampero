@@ -1,5 +1,6 @@
 import type { KnobLook } from "./pedal-look";
 import { formatValue, type AmperoKnob } from "@/ampero/catalog";
+import { paramHelp } from "@/ampero/param-help";
 import { Dial } from "./Dial";
 
 /** The on/off pill of a block. `light` text for dark surfaces. */
@@ -16,6 +17,12 @@ export function Switch({ label, on, onChange }: { label: string; on: boolean; on
 
 /** A knob, a list of options or a switch, whichever the editor defines for this parameter. */
 export function KnobControl({ knob, value, onChange, size, ink, look }: { knob: AmperoKnob; value: number; onChange: (v: number) => void; size?: number; ink?: string; look?: KnobLook }) {
+  const help = paramHelp(knob.n);
+  const body = knobBody({ knob, value, onChange, size, ink, look });
+  return help ? <div title={`${knob.n}: ${help}`}>{body}</div> : body;
+}
+
+function knobBody({ knob, value, onChange, size, ink, look }: { knob: AmperoKnob; value: number; onChange: (v: number) => void; size?: number; ink?: string; look?: KnobLook }) {
   if (knob.t === 3)
     return (
       <div className="flex flex-col items-center gap-1 text-center" style={{ color: ink }}>

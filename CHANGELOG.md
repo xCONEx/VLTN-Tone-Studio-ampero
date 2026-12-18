@@ -2,6 +2,13 @@
 
 All notable changes to VLTN Tone Studio. Versions match `app/package.json` and the GitHub Releases. The release workflow copies the section of the version it publishes into the release notes.
 
+## [1.1.0-ampero.28] - 2026-12-18
+
+### Added
+- **Footswitch actions** (Rig, *Actions*, Ampero): a press of a MIDI controller moves knobs of the patch by a step, subtracts, changes by a percentage, sets a value or goes back to the original, never past the knob's limits and as many times as you press. Gestures: single press, double press, long press, hold and release after a hold; each action can be limited to some scenes. *Learn* takes the controller number from the next press, and the panel shows the last MIDI message it saw. Actions belong to a patch slot and stay on this computer. Whether the pedal's own footswitches send a message is still to be checked with `footswitch.command`.
+- **Overview** (Rig): blocks by scene, footswitch functions, quick knobs and expression targets of the patch on one page (also for a Stage).
+- **Help on knobs**: hover a knob for a line on what it does (about 60 common knobs).
+
 ## [1.1.0-ampero.27] - 2026-12-18
 
 ### Added

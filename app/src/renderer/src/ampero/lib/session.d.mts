@@ -5,7 +5,7 @@ export class AmperoError extends Error {
   constructor(code: string, message: string);
   code: string;
 }
-export type AmperoEvent = { type: "program"; program: number } | { type: "disconnected" } | { type: "scene"; scene: number };
+export type AmperoEvent = { type: "program"; program: number } | { type: "disconnected" } | { type: "scene"; scene: number } | { type: "cc"; channel: number; cc: number; value: number };
 export class AmperoSession {
   constructor(input: MIDIInput, output: MIDIOutput);
   access: MIDIAccess | null;

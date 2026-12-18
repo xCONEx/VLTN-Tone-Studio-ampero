@@ -92,3 +92,44 @@ export function parseSceneImage(p) {
     scenes: n,
   };
 }
+
+const SLOT_FUNCTIONS = (c) => c === 12 || (c >= 32 && c <= 37);
+
+/** The names of what a footswitch can do, by its code (Stage list; the Stomp's editor offers fewer of them) */
+export const FS_NAMES = Object.freeze({
+  255: "Off", 13: "Tap tempo", 15: "Bank +", 16: "Bank -", 17: "Looper", 18: "Tuner", 19: "Bypass", 20: "Patch / Stomp mode", 38: "Patch +", 39: "Patch -",
+  40: "Bank select", 41: "EXP 1/2", 42: "Looper rec/play", 43: "Looper stop", 44: "Looper half speed", 45: "Looper reverse", 46: "Loop FX",
+  47: "Looper undo/redo", 48: "Drum play/stop", 49: "Looper exit", 50: "Drum",
+});
+
+/**
+ * Footswitches, quick knobs and expression targets of a patch image, read where the pedal keeps them. Positions are screen positions
+ * (0..11), 12 is the patch volume, 13 the tempo, 255 nothing. Reading only.
+ */
+export function readControls(p) {
+  const sec = sections(p);
+  const n = scenesOf(p);
+  const model = deviceOfScenes(n ?? -1);
+  if (!model) return null;
+  const fsCount = model.footswitches;
+  const at = (tag) => {
+    const s = sec.get(tag);
+    return s ? p.subarray(s[0], s[0] + s[1]) : new Uint8Array(0);
+  };
+  const fs = at(3);
+  const ctrl = at(8);
+  const kn = at(2);
+  const ex = at(7);
+  const pedals = ex.length >= 266 ? 3 : 2;
+  const targets = pedals * 4;
+  return {
+    footswitches: Array.from({ length: fsCount }, (_, i) => {
+      const code = fs[i] ?? 255;
+      const base = fsCount + 12 * i;
+      const positions = SLOT_FUNCTIONS(code) ? Array.from(ctrl.subarray(base, base + 12)).flatMap((v, k) => (v === 1 ? [k] : [])) : [];
+      return { code, name: SLOT_FUNCTIONS(code) ? "Effect slots" : (FS_NAMES[code] ?? (code < 12 ? `Block ${code + 1} on/off` : code >= 22 && code < 27 ? `Patch ${code - 21}` : code >= 27 && code < 32 ? `Scene ${code - 26}` : `Code ${code}`)), positions };
+    }),
+    quick: Array.from({ length: 3 }, (_, i) => ({ pos: kn[i] ?? 255, param: kn[3 + i] ?? 255 })),
+    exp: Array.from({ length: pedals }, (_, e) => ({ targets: Array.from({ length: 4 }, (_, t) => ({ pos: ex[2 + e * 4 + t] ?? 255, param: ex[2 + targets + e * 4 + t] ?? 255 })) })),
+  };
+}
