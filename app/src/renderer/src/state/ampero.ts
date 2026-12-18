@@ -6,8 +6,8 @@ import { planTone, type Recipe } from "@/ampero/tones";
 import { create } from "zustand";
 import { AmperoError, AmperoSession } from "@/ampero/lib/session.mjs";
 import { parsePatch } from "@/ampero/lib/protocol.mjs";
-import { deviceOfScenes } from "@/ampero/lib/stage.mjs";
-import { GestureDetector, nextValue, ruleApplies, type Gesture, type Rule } from "@/ampero/actions";
+import { deviceOfScenes, readControls } from "@/ampero/lib/stage.mjs";
+import { GestureDetector, PEDAL_KEY, nextValue, pressedFootswitches, ruleApplies, triggerKey, type Gesture, type Rule } from "@/ampero/actions";
 import type { Patch } from "@/ampero/lib/protocol.mjs";
 import { allModels, modelByCode } from "@/ampero/catalog";
 import { useAliases } from "@/ampero/names";
@@ -159,6 +159,9 @@ export interface AmperoState {
   learnedCc: number | null;
   setActionRules(slot: number, rules: Rule[]): void;
   setActionsOn(on: boolean): void;
+  /** Listen to the pedal's own footswitches (sends the editor's greeting so the pedal announces them) */
+  pedalTriggers: boolean;
+  setPedalTriggers(on: boolean): void;
   startLearn(): void;
   stopLearn(): void;
   canUndo: boolean;
@@ -217,6 +220,7 @@ const messageOf = (e: unknown) => (e instanceof AmperoError || e instanceof Erro
 const sceneState = (scene: number, count = 3) => ({ scene: Math.min(scene, count - 1), sceneLocked: scene > count - 1 });
 
 const RULES_KEY = "ampero-actions-v1";
+const PEDAL_TRIGGERS_KEY = "ampero-pedal-triggers";
 function loadRules(): Record<number, Rule[]> {
   try {
     const v = JSON.parse(localStorage.getItem(RULES_KEY) ?? "{}");
@@ -518,7 +522,28 @@ export const useAmpero = create<AmperoState>((set, get) => {
       }
     }
   };
-  const detector = new GestureDetector(runRules, (cc) => (get().actionRules[get().current ?? -1] ?? []).some((r) => r.cc === cc && r.gesture === "double"));
+  const detector = new GestureDetector(runRules, (key) => (get().actionRules[get().current ?? -1] ?? []).some((r) => triggerKey(r) === key && r.gesture === "double"));
+
+  /**
+   * The pedal announced new block states: a footswitch of the patch whose blocks changed was stepped on. Only the scene being played counts,
+   * and not what the app itself just wrote. The announcement says nothing about holding or letting go, so each one is a press and a release.
+   */
+  const onPedalBlocks = (scene: number, states: number[]) => {
+    const { pedalTriggers, patch, scene: now } = get();
+    if (!patch || scene !== now || scene >= patch.scenes) return;
+    const before = patch.onoff[scene]!;
+    if (Date.now() - lastOwnWrite < 500) {
+      markEdited({ ...patch, onoff: patch.onoff.map((row, i) => (i === scene ? states : row)) });
+      return;
+    }
+    const controls = patch.raw ? readControls(patch.raw) : null;
+    const pressed = pedalTriggers && controls ? pressedFootswitches(before, states, patch.order, controls.footswitches.map((f) => f.positions), (slot) => patch.modules[slot] !== 0xff) : [];
+    markEdited({ ...patch, onoff: patch.onoff.map((row, i) => (i === scene ? states : row)) });
+    for (const fs of pressed) {
+      detector.input(PEDAL_KEY + fs, 127);
+      detector.input(PEDAL_KEY + fs, 0);
+    }
+  };
 
   /** Put one recorded edit back to `value`, without recording it again. The pedal goes to the scene of the edit first. */
   const replay = async (e: Edit, value: number) => {
@@ -561,6 +586,16 @@ export const useAmpero = create<AmperoState>((set, get) => {
     canRedo: false,
     actionRules: loadRules(),
     actionsOn: true,
+    pedalTriggers: localStorage.getItem(PEDAL_TRIGGERS_KEY) === "1",
+    setPedalTriggers(on) {
+      set({ pedalTriggers: on });
+      try {
+        localStorage.setItem(PEDAL_TRIGGERS_KEY, on ? "1" : "0");
+      } catch {
+        /* the choice stays for this session */
+      }
+      if (on && session && get().status === "ready") session.greet().catch(failFor(session));
+    },
     lastMidi: null,
     learning: false,
     learnedCc: null,
@@ -860,6 +895,7 @@ export const useAmpero = create<AmperoState>((set, get) => {
         set({ names: await s.names(true), summaries: loadCache() });
         await load(s, idx, { keep: unsaved === idx });
         set({ status: "ready", pedalTuner: false });
+        if (get().pedalTriggers) s.greet().catch(failFor(s));
         // Names of the loaded IRs and NAM models, after the screens are up. Without an answer the catalog names stay.
         void s.userNames().then((names) => session === s && useAliases.getState().fromPedal(names)).catch(() => {});
         s.subscribe((e) => {
@@ -873,6 +909,8 @@ export const useAmpero = create<AmperoState>((set, get) => {
           } else if (e.type === "program") {
             set({ lastMidi: `Program Change ${e.program}` });
             setTimeout(() => void poll(true), 60);
+          } else if (e.type === "onoff") {
+            onPedalBlocks(e.scene, e.states);
           } else if (e.type === "cc") {
             set({ lastMidi: `Control Change ${e.cc} = ${e.value} (channel ${e.channel})` });
             if (get().learning && e.value >= 64) set({ learning: false, learnedCc: e.cc });

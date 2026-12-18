@@ -5,6 +5,8 @@ import { createMockAmpero } from "@/ampero/lib/mock-device.mjs";
 import { refsOf, relink } from "@/ampero/pack";
 import { RECIPES } from "@/ampero/tones";
 import { footswitches, setFootswitch } from "@/ampero/lib/patch.mjs";
+import { sections } from "@/ampero/lib/stage.mjs";
+import { frames, inner } from "@/ampero/lib/protocol.mjs";
 
 vi.mock("@/ampero/catalog", () => ({
   modelByCode: () => ({ p: [{ id: 0, min: 0, max: 100, step: 0.1 }] }),
@@ -99,6 +101,49 @@ describe("Ampero store", { timeout: 20000 }, () => {
     expect(store.getState().lastMidi).toMatch(/Control Change 20/);
     press(21);
     expect(knobNow()).toBeCloseTo(start, 3);
+  });
+
+  it("runs an action when the pedal announces a footswitch's block changed, and a double press waits for the second", async () => {
+    const { pedal, store } = await connected();
+    const st = store.getState();
+    const patch = st.patch!;
+    // Footswitch 1 is set to switch the block at position 0
+    const raw = Uint8Array.from(patch.raw!);
+    const sec = sections(raw);
+    raw[sec.get(3)![0]] = 12;
+    raw[sec.get(8)![0] + 3 + 0] = 1;
+    store.setState({ patch: { ...patch, raw } });
+    const sid = patch.order[0]!;
+    const knob = () => store.getState().patch!.params[0]![sid]![0]!;
+    const start = knob();
+    st.setPedalTriggers(true);
+    st.setActionRules(st.current!, [{ id: "p", source: "pedal", fs: 0, cc: 0, gesture: "single", scenes: [], steps: [{ position: 0, paramId: 0, op: "add", amount: 5 }] }]);
+    // Let the app's own writes settle, then the pedal announces the block turned off
+    await wait(700);
+    const was = store.getState().patch!.onoff[0]!;
+    const announce = (states: number[]) => {
+      const plain = Uint8Array.from([0, ...states, 0, 0, 0]);
+      for (const f of frames(inner(0x01090004, plain), 0x12)) (pedal.input.onmidimessage as unknown as (e: { data: Uint8Array }) => void)({ data: f });
+    };
+    announce(was.map((v, i) => (i === sid ? 1 - v : v)));
+    expect(knob()).toBeCloseTo(Math.min(100, start + 5), 3);
+  });
+
+  it("sends the editor's greeting once when listening to the pedal's footswitches is turned on", async () => {
+    const { pedal, store } = await connected();
+    const sent: number[][] = [];
+    const send = pedal.output.send.bind(pedal.output);
+    pedal.output.send = (data: Iterable<number>) => {
+      const bytes = Array.from(data);
+      if (bytes[3] === 0x4d && bytes[7] === 0x0d) sent.push(bytes);
+      send(bytes);
+    };
+    store.getState().setPedalTriggers(true);
+    store.getState().setPedalTriggers(true);
+    await wait(1400);
+    expect(sent.length).toBe(1);
+    expect(sent[0]![0]).toBe(0xf0);
+    store.getState().setPedalTriggers(false);
   });
 
   it("learns the controller number of the next press", async () => {

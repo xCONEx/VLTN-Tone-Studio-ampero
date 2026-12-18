@@ -5,7 +5,7 @@ export class AmperoError extends Error {
   constructor(code: string, message: string);
   code: string;
 }
-export type AmperoEvent = { type: "program"; program: number } | { type: "disconnected" } | { type: "scene"; scene: number } | { type: "cc"; channel: number; cc: number; value: number };
+export type AmperoEvent = { type: "program"; program: number } | { type: "disconnected" } | { type: "scene"; scene: number } | { type: "cc"; channel: number; cc: number; value: number } | { type: "onoff"; scene: number; states: number[] };
 export class AmperoSession {
   constructor(input: MIDIInput, output: MIDIOutput);
   access: MIDIAccess | null;
@@ -24,6 +24,8 @@ export class AmperoSession {
   setScene(scene: number): Promise<void>;
   patch(idx: number, quick?: boolean, wanted?: () => boolean): Promise<Patch>;
   select(idx: number): Promise<void>;
+  /** The editor's greeting, after which the pedal announces its footswitch presses. Once per session. */
+  greet(): Promise<void>;
   save(idx: number, name: string): Promise<void>;
   setModel(sid: number, module: number, code: number): Promise<void>;
   setParam(sid: number, paramId: number, value: number): Promise<void>;

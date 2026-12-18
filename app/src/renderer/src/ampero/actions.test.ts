@@ -103,3 +103,31 @@ describe("GestureDetector", () => {
     expect(out).toEqual(["single", "single"]);
   });
 });
+
+import { PEDAL_KEY, pressedFootswitches, triggerKey } from "./actions";
+
+describe("pedal footswitch triggers", () => {
+  const order = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+  const fs = [[1], [2, 3], []];
+  const used = () => true;
+  const states = (on: number[]) => Array.from({ length: 12 }, (_, i) => (on.includes(i) ? 1 : 0));
+
+  it("finds the footswitch whose block changed", () => {
+    expect(pressedFootswitches(states([1]), states([]), order, fs, used)).toEqual([0]);
+    expect(pressedFootswitches(states([]), states([3]), order, fs, used)).toEqual([1]);
+    expect(pressedFootswitches(states([]), states([]), order, fs, used)).toEqual([]);
+  });
+  it("follows the order of the blocks, not the slot numbers", () => {
+    // slot 5 sits at position 1
+    const moved = [0, 5, 2, 3, 4, 1, 6, 7, 8, 9, 10, 11];
+    expect(pressedFootswitches(states([]), states([5]), moved, fs, used)).toEqual([0]);
+  });
+  it("ignores empty slots and blocks no footswitch holds", () => {
+    expect(pressedFootswitches(states([]), states([1]), order, fs, (slot) => slot !== 1)).toEqual([]);
+    expect(pressedFootswitches(states([]), states([9]), order, fs, used)).toEqual([]);
+  });
+  it("gives the pedal's footswitches keys apart from any Control Change", () => {
+    expect(triggerKey({ id: "x", source: "pedal", fs: 2, cc: 20, gesture: "single", scenes: [], steps: [] })).toBe(PEDAL_KEY + 2);
+    expect(triggerKey({ id: "x", cc: 20, gesture: "single", scenes: [], steps: [] })).toBe(20);
+  });
+});

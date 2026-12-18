@@ -40,3 +40,5 @@ export namespace encode {
 export namespace encode {
   function order(order: readonly number[]): Uint8Array;
 }
+export function inner(cmd: number, payload?: Uint8Array | null): Uint8Array;
+export function frames(msg: Uint8Array, op?: number, chunk?: number): Uint8Array[];

@@ -1,7 +1,8 @@
 import { useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { modelByCode } from "@/ampero/catalog";
-import { GESTURES, OPS, type Op, type Rule, type Step } from "@/ampero/actions";
+import { GESTURES, OPS, PEDAL_GESTURES, type Op, type Rule, type Step } from "@/ampero/actions";
+import { readControls } from "@/ampero/lib/stage.mjs";
 import { positionName } from "@/ampero/lib/patch.mjs";
 import { useAmpero } from "@/state/ampero";
 
@@ -13,8 +14,9 @@ const field = "rounded-md border bg-background/60 px-2 py-1";
  * footswitches: the line "Last MIDI message" shows what arrives, so a press can be checked.
  */
 export function FootswitchActions() {
-  const s = useAmpero(useShallow((st) => ({ current: st.current, patch: st.patch, rules: st.current === null ? [] : (st.actionRules[st.current] ?? []), on: st.actionsOn, last: st.lastMidi, learning: st.learning, learned: st.learnedCc, setRules: st.setActionRules, setOn: st.setActionsOn, startLearn: st.startLearn, stopLearn: st.stopLearn })));
+  const s = useAmpero(useShallow((st) => ({ current: st.current, patch: st.patch, rules: st.current === null ? [] : (st.actionRules[st.current] ?? []), on: st.actionsOn, last: st.lastMidi, learning: st.learning, learned: st.learnedCc, setRules: st.setActionRules, setOn: st.setActionsOn, pedal: st.pedalTriggers, setPedal: st.setPedalTriggers, startLearn: st.startLearn, stopLearn: st.stopLearn })));
   const blocks = useMemo(() => (s.patch ? s.patch.order.map((sid, position) => ({ sid, position })).filter(({ sid }) => s.patch!.modules[sid] !== 0xff) : []), [s.patch]);
+  const fsList = useMemo(() => (s.patch?.raw ? (readControls(s.patch.raw)?.footswitches ?? []) : []), [s.patch?.raw]);
   if (s.current === null || !s.patch) return null;
   const slot = s.current;
   const patch = s.patch;
@@ -34,6 +36,9 @@ export function FootswitchActions() {
         <label className="flex items-center gap-1.5">
           <input type="checkbox" checked={s.on} onChange={(e) => s.setOn(e.target.checked)} /> On
         </label>
+        <label className="flex items-center gap-1.5" title="Sends the editor's greeting so the pedal announces its footswitch presses. Only presses of footswitches that switch blocks are announced: single and double, no hold.">
+          <input type="checkbox" checked={s.pedal} onChange={(e) => s.setPedal(e.target.checked)} /> Listen to the pedal's footswitches
+        </label>
         <span className="text-silkscreen-3">Last MIDI message: {s.last ?? "none yet"}</span>
         <button type="button" onClick={() => set([...s.rules, newRule()])} className="ml-auto rounded-pill bg-white/10 px-3 py-1.5 hover:bg-white/20">
           Add action
@@ -43,24 +48,42 @@ export function FootswitchActions() {
       {s.rules.map((r) => (
         <div key={r.id} className="grid gap-2 rounded-lg bg-white/5 p-3">
           <div className="flex flex-wrap items-center gap-2">
-            <label className="flex items-center gap-1.5">
-              Control Change
-              <input type="number" min={0} max={127} value={r.cc} onChange={(e) => change(r.id, (x) => ({ ...x, cc: Math.min(127, Math.max(0, Number(e.target.value) || 0)) }))} className={`${field} w-16`} />
-            </label>
-            <button
-              type="button"
-              onClick={() => (s.learning ? s.stopLearn() : s.startLearn())}
-              className="rounded-pill bg-white/10 px-3 py-1 hover:bg-white/20"
+            <select
+              value={r.source === "pedal" ? "pedal" : "midi"}
+              onChange={(e) => change(r.id, (x) => (e.target.value === "pedal" ? { ...x, source: "pedal", fs: x.fs ?? 0, gesture: PEDAL_GESTURES.includes(x.gesture) ? x.gesture : "single" } : { ...x, source: "midi" }))}
+              className={field}
+              aria-label="Source"
             >
-              {s.learning ? "Press the controller… (cancel)" : "Learn"}
-            </button>
-            {s.learned !== null && !s.learning && (
-              <button type="button" onClick={() => change(r.id, (x) => ({ ...x, cc: s.learned! }))} className="rounded-pill bg-white/10 px-3 py-1 hover:bg-white/20">
-                Use CC {s.learned}
-              </button>
+              <option value="midi">MIDI controller</option>
+              <option value="pedal">Pedal footswitch</option>
+            </select>
+            {r.source === "pedal" ? (
+              <select value={r.fs ?? 0} onChange={(e) => change(r.id, (x) => ({ ...x, fs: Number(e.target.value) }))} className={field} aria-label="Footswitch">
+                {Array.from({ length: Math.max(fsList.length, 3) }, (_, i) => (
+                  <option key={i} value={i}>
+                    FS{i + 1}
+                    {fsList[i] && fsList[i]!.positions.length > 0 ? ` (${fsList[i]!.positions.map(positionName).join(", ")})` : fsList[i] ? ` (${fsList[i]!.name})` : ""}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <>
+                <label className="flex items-center gap-1.5">
+                  Control Change
+                  <input type="number" min={0} max={127} value={r.cc} onChange={(e) => change(r.id, (x) => ({ ...x, cc: Math.min(127, Math.max(0, Number(e.target.value) || 0)) }))} className={`${field} w-16`} />
+                </label>
+                <button type="button" onClick={() => (s.learning ? s.stopLearn() : s.startLearn())} className="rounded-pill bg-white/10 px-3 py-1 hover:bg-white/20">
+                  {s.learning ? "Press the controller… (cancel)" : "Learn"}
+                </button>
+                {s.learned !== null && !s.learning && (
+                  <button type="button" onClick={() => change(r.id, (x) => ({ ...x, cc: s.learned! }))} className="rounded-pill bg-white/10 px-3 py-1 hover:bg-white/20">
+                    Use CC {s.learned}
+                  </button>
+                )}
+              </>
             )}
             <select value={r.gesture} onChange={(e) => change(r.id, (x) => ({ ...x, gesture: e.target.value as Rule["gesture"] }))} className={field} aria-label="Gesture">
-              {GESTURES.map((g) => (
+              {GESTURES.filter((g) => r.source !== "pedal" || PEDAL_GESTURES.includes(g.id)).map((g) => (
                 <option key={g.id} value={g.id}>
                   {g.label}
                 </option>

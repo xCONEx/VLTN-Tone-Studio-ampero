@@ -2,6 +2,11 @@
 
 All notable changes to VLTN Tone Studio. Versions match `app/package.json` and the GitHub Releases. The release workflow copies the section of the version it publishes into the release notes.
 
+## [1.1.0-ampero.29] - 2026-12-18
+
+### Added
+- **Pedal footswitch trigger** (Rig, *Actions*, Ampero, experimental, off by default): tick *Listen to the pedal's footswitches*, choose *Pedal footswitch* as the source of an action and pick FS1, FS2 or FS3. Stepping on a footswitch that switches blocks runs the action; a second press within 300 ms is a double press. Hold, long press and release cannot be told apart on the pedal's own footswitches: it announces no message for them (recorded with `footswitch.command`). Turning it on sends the editor's greeting once per connection, without which the pedal does not announce its presses; the footswitch still does its own job on the pedal.
+
 ## [1.1.0-ampero.28] - 2026-12-18
 
 ### Added

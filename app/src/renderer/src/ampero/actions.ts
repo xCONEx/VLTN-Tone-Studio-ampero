@@ -28,8 +28,15 @@ export interface Step {
   amount: number;
 }
 
+/** Numbers from here up stand for the pedal's own footswitches (FS1 = 1000), so they never meet a Control Change number */
+export const PEDAL_KEY = 1000;
+
 export interface Rule {
   id: string;
+  /** Where the press comes from: a MIDI controller (default) or a footswitch of the pedal itself */
+  source?: "midi" | "pedal";
+  /** The footswitch of the pedal (0-based), when the source is the pedal */
+  fs?: number;
   /** The controller's Control Change number */
   cc: number;
   gesture: Gesture;
@@ -55,7 +62,25 @@ export function nextValue(op: Op, current: number, amount: number, min: number, 
   }
 }
 
-export const ruleApplies = (rule: Rule, cc: number, gesture: Gesture, scene: number) => rule.cc === cc && rule.gesture === gesture && (rule.scenes.length === 0 || rule.scenes.includes(scene));
+/** The number the gesture detector knows the rule's switch by */
+export const triggerKey = (rule: Rule) => (rule.source === "pedal" ? PEDAL_KEY + (rule.fs ?? 0) : rule.cc);
+
+/** The pedal's footswitches only say "a press happened": single and double, nothing for hold, long or release */
+export const PEDAL_GESTURES: Gesture[] = ["single", "double"];
+
+export const ruleApplies = (rule: Rule, key: number, gesture: Gesture, scene: number) => triggerKey(rule) === key && rule.gesture === gesture && (rule.scenes.length === 0 || rule.scenes.includes(scene));
+
+/**
+ * The footswitches (0-based) whose blocks changed state between two lists of block states, given each footswitch's block positions.
+ * `order[position]` is the slot of the block at that position; only slots in `used` count.
+ */
+export function pressedFootswitches(before: readonly number[], after: readonly number[], order: readonly number[], fsPositions: readonly (readonly number[])[], used: (slot: number) => boolean): number[] {
+  const changed = new Set<number>();
+  order.forEach((slot, position) => {
+    if (used(slot) && (before[slot] ?? 0) !== (after[slot] ?? 0)) changed.add(position);
+  });
+  return fsPositions.flatMap((positions, fs) => (positions.some((p) => changed.has(p)) ? [fs] : []));
+}
 
 export interface Timers {
   set(fn: () => void, ms: number): unknown;

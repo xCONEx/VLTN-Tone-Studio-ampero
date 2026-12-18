@@ -31,6 +31,7 @@ export class AmperoSession {
     this.channel = 1;
     /** Scenes of the patches this pedal has: 3 on the Stomp until a patch says otherwise (5 on the Stage, 4 on the Ampero II) */
     this.scenes = 3;
+    this.greeted = false;
     this.closed = false;
     /** Goes up with every patch selection */
     this.selections = 0;
@@ -81,6 +82,15 @@ export class AmperoSession {
         // The pedal announces a scene change by itself (checked on a real Stomp II): tell the app at once
         const scene = new DataView(body.buffer, body.byteOffset, body.byteLength).getUint32(1, true);
         if (scene < 5) for (const l of this.listeners) l({ type: "scene", scene });
+      } else if (cmd === CMD.ONOFF) {
+        // A footswitch that switches blocks makes the pedal announce the blocks' new state (seen on a Stomp II, after the editor's greeting):
+        // scene, then one byte per slot
+        try {
+          const p = lzo1xDecompress(body);
+          if (p.length >= 13 && p[0] < 5) for (const l of this.listeners) l({ type: "onoff", scene: p[0], states: Array.from(p.subarray(1, 13)) });
+        } catch {
+          /* a message that does not decode says nothing */
+        }
       }
     } else if ((d[0] & 0xf0) === 0xc0) {
       for (const l of this.listeners) l({ type: "program", program: d[1] });
@@ -338,6 +348,25 @@ export class AmperoSession {
       const parsed = parsePatch(plain);
       this.scenes = parsed.scenes;
       return Object.assign(parsed, { raw: plain });
+    });
+  }
+
+  /**
+   * The greeting Hotone's editor sends when it connects. Until the pedal has had it, it does not announce its own footswitch presses
+   * (checked with footswitch.command on a Stomp II). Sent once per session, only on request.
+   */
+  greet() {
+    if (this.greeted) return Promise.resolve();
+    this.greeted = true;
+    const hello = [0xf0, 0x21, 0x25, 0x4d, 0x50, 0x00, 0x00, 0x0d, 0x11, 0x08, 0x00, 0x00, 0x00, 1, 7, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0xf7];
+    const handshake = [0xf0, 0x21, 0x25, 0x7f, 0x4d, 0x50, 0x01, 0x2c, 0x11, 0x00, 0x00, 0x38, 0x00, 0x0e, 0x04, 0xf7];
+    return this.#fast(async () => {
+      this.output.send(hello);
+      for (let i = 0; i < 5; i++) {
+        await new Promise((r) => setTimeout(r, 200));
+        this.#alive();
+        this.output.send(handshake);
+      }
     });
   }
 
