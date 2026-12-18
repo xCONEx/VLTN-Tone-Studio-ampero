@@ -10,6 +10,7 @@
 import { GROUP_READS, SETTING_ADDRESSES, paramAt, paramPayload } from "./globals.mjs";
 import { EQ, EQ_RANGES, eqKind } from "./eq.mjs";
 import { compress } from "./lzo1x.mjs";
+import { parseSceneImage } from "./stage.mjs";
 
 export const HEAD = Object.freeze([0x21, 0x25, 0x4d, 0x50, 0x00, 0x00]);
 export const CHUNK = 185;
@@ -205,8 +206,8 @@ export const encode = Object.freeze({
     return inner(addr, paramPayload(p, value));
   },
   /** The volume (0..100) of a scene, on the edit buffer */
-  sceneVolume: (scene, volume) => {
-    if (!Number.isInteger(scene) || scene < 0 || scene >= SCENES) throw new RangeError(`scene ${scene} is not 0..${SCENES - 1}`);
+  sceneVolume: (scene, volume, count = SCENES) => {
+    if (!Number.isInteger(scene) || scene < 0 || scene >= count) throw new RangeError(`scene ${scene} is not 0..${count - 1}`);
     if (!Number.isInteger(volume) || volume < 0 || volume > 100) throw new RangeError(`volume ${volume} is not 0..100`);
     const b = new Uint8Array(4);
     const dv = new DataView(b.buffer);
@@ -236,8 +237,8 @@ export const encode = Object.freeze({
   namUpload: (payload) => inner(CMD.NAM_UPLOAD, payload),
   /** Selecting a patch is a write of the current-patch record. */
   select: (idx) => inner(CMD.CURRENT, u32(idx)),
-  scene: (scene) => {
-    if (!Number.isInteger(scene) || scene < 0 || scene >= SCENES) throw new RangeError(`scene ${scene} is not 0..${SCENES - 1}`);
+  scene: (scene, count = SCENES) => {
+    if (!Number.isInteger(scene) || scene < 0 || scene >= count) throw new RangeError(`scene ${scene} is not 0..${count - 1}`);
     return inner(CMD.SCENE, Uint8Array.of(scene));
   },
   /** Knob `paramId` of slot `slotId` (0..11) to `value` (float32). */
@@ -362,6 +363,8 @@ const cstr = (b) => {
 
 /** The plain patch image (5072 bytes) -> its fields. Parameters are float32: params[scene][slot][param]. */
 export function parsePatch(p) {
+  // The Stage (5 scenes, 7701 bytes) and the Ampero II (4 scenes) have the same chain of sections with more of everything
+  if (p.length > PATCH_BYTES) return parseSceneImage(p);
   if (p.length < PATCH_BYTES) throw new RangeError(`a patch is ${PATCH_BYTES} bytes, got ${p.length}`);
   const dv = new DataView(p.buffer, p.byteOffset, p.byteLength);
   const params = Array.from({ length: SCENES }, (_, s) =>
@@ -381,6 +384,7 @@ export function parsePatch(p) {
     /** Patch volume of each scene, 0..100 */
     volumes: Array.from({ length: SCENES }, (_, s) => dv.getUint16(3885 + 2 * s, true)),
     sceneNames: Array.from({ length: SCENES }, (_, s) => cstr(p.subarray(4214 + 8 * s, 4222 + 8 * s))),
+    scenes: SCENES,
   };
 }
 

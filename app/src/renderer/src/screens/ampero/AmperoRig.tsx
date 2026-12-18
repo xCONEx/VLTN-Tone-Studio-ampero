@@ -7,7 +7,7 @@ import { ModelPicker } from "./ModelPicker";
 import { PatchSettings } from "./PatchSettings";
 import { ampOf, chainOf, moduleColor, MODULE_NAMES, type ChainGroup, type ChainSlot } from "@/ampero/chain";
 import { useShallow } from "zustand/react/shallow";
-import { useAmpero } from "@/state/ampero";
+import { useAmpero, useAmperoModel } from "@/state/ampero";
 import { AMPERO_ZOOM, useAmperoZoom } from "@/state/ampero-zoom";
 import { ZoomBar } from "@/screens/rig/ZoomBar";
 import { AmpHead, CabBox, PedalFace } from "./AmperoGear";
@@ -61,11 +61,11 @@ export function AmperoRig() {
           </h1>
           <p className="flex items-center gap-2 text-xs text-silkscreen-3">
             <span className={`size-1.5 rounded-full ${s.edited ? "bg-led-warn" : "bg-led-off"}`} aria-hidden />
-            {s.locked ? "The pedal is in Scene 4 or 5: choose Scene 1, 2 or 3 to edit" : s.loading ? "Reading the patch…" : s.swapping ? "Changing the model…" : s.edited ? "Unsaved changes" : "No unsaved changes"}
+            {s.locked ? "The pedal is in a scene this patch does not have: choose one of the scenes shown to edit" : s.loading ? "Reading the patch…" : s.swapping ? "Changing the model…" : s.edited ? "Unsaved changes" : "No unsaved changes"}
             <span className="mx-2">·</span>
             Scene
             <span className="flex gap-1" role="group" aria-label="Scene">
-              {[0, 1, 2].map((n) => (
+              {Array.from({ length: patch.scenes }, (_, n) => n).map((n) => (
                 <button key={n} type="button" aria-pressed={s.scene === n} onClick={() => s.setScene(n)} className={`rounded-pill px-2.5 py-0.5 ${s.scene === n ? "bg-white text-black" : "bg-white/8 text-silkscreen-2 hover:bg-white/15"}`}>
                   {patch.sceneNames[n] || n + 1}
                 </button>
@@ -161,13 +161,14 @@ export function AmperoRig() {
 }
 
 function NotReady() {
+  const model = useAmperoModel();
   const status = useAmpero((s) => s.status);
   const error = useAmpero((s) => s.error);
   const connect = useAmpero((s) => s.connect);
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-3 text-center">
       <BotLoader busy={status === "connecting" || status === "reading"} />
-      <h1 className="text-2xl font-semibold">Ampero II Stomp</h1>
+      <h1 className="text-2xl font-semibold">{model}</h1>
       <p className="max-w-md text-silkscreen-3">
         {status === "connecting" || status === "reading" ? "Reading the pedal…" : error ?? "Plug the pedal in by USB and close Hotone's editor. Tone Studio connects by itself."}
       </p>

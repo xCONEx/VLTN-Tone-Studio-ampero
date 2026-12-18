@@ -8,6 +8,8 @@ export interface Patch {
   params: number[][][];
   onoff: number[][];
   volumes: number[];
+  /** How many scenes the pedal has: 3 on the Stomp, 5 on the Stage, 4 on the Ampero II */
+  scenes: number;
   sceneNames: string[];
   /** The plain patch bytes as the pedal sent them (only on patches read from the pedal) */
   raw?: Uint8Array;

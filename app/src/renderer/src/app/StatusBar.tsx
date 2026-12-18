@@ -3,7 +3,7 @@ import { Kbd } from "@/components/ui/kbd";
 import { cn } from "@/lib/utils";
 import { useDevice, usePedalName } from "@/state/device";
 import { useShallow } from "zustand/react/shallow";
-import { useAmpero } from "@/state/ampero";
+import { useAmpero, useAmperoModel } from "@/state/ampero";
 import { usePedalMode } from "@/state/pedal-mode";
 import { useNav } from "@/state/nav";
 import { useUi, type StatusHint, type StatusMessage } from "@/state/ui";
@@ -47,6 +47,7 @@ export function StatusBar() {
   // Only what the bar writes: the whole store changes on every knob step and every read.
   const ampero = useAmpero(useShallow((s) => ({ status: s.status, edited: s.edited, error: s.error, port: s.port })));
   const onAmpero = usePedalMode((m) => m.mode) === "ampero";
+  const model = useAmperoModel();
   // The screens' default hints are the Valeton editor's keys
   const hints = onAmpero ? DEFAULT_HINTS.other : (screenHints ?? DEFAULT_HINTS[screen] ?? DEFAULT_HINTS.other);
   const live = onAmpero ? ampero.status === "ready" : status === "connected";
@@ -54,12 +55,12 @@ export function StatusBar() {
 
   const amperoMessage: StatusMessage =
     ampero.status === "ready"
-      ? { led: ampero.edited ? "warn" : "on", text: ampero.edited ? "Live edits on the Ampero II Stomp, not saved yet" : "Live: Ampero II Stomp connected. Nothing is saved until you press Save" }
+      ? { led: ampero.edited ? "warn" : "on", text: ampero.edited ? `Live edits on the ${model}, not saved yet` : `Live: ${model} connected. Nothing is saved until you press Save` }
       : ampero.status === "error"
-        ? { led: "fault", text: ampero.error ?? "Ampero II Stomp error" }
+        ? { led: "fault", text: ampero.error ?? `${model} error` }
         : ampero.status === "connecting" || ampero.status === "reading"
-          ? { led: "warn", text: "Connecting to the Ampero II Stomp…" }
-          : { led: "off", text: "Not connected: press Connect to read the Ampero II Stomp" };
+          ? { led: "warn", text: `Connecting to the ${model}…` }
+          : { led: "off", text: `Not connected: press Connect to read the ${model}` };
 
   const message: StatusMessage =
     override ??

@@ -33,3 +33,5 @@ the user's computer from their own installation of the editor.
 The mascot (`bot.ts`) is drawn by the `open-bot-avatar` package by Dominik Scholz (MIT, github.com/DominikScholz/open-bot-avatar), with its `fluffy` material.
 
 `QrCode.tsx` uses the `qrcode-generator` package by Kazuhiko Arase (MIT). "QR Code" is a registered trademark of DENSO WAVE.
+
+`lib/stage.mjs` and `tests/fixtures/stage/`: the Stage's patch layout and the "follows scene 1" flags follow geppo1988/hompero-studio (MIT) and jpfaria/hotone-ampero-2 (MIT; real Stage images, licence in `tests/fixtures/stage/LICENSE-jpfaria.txt`). Not included from there: `library.json`, which is Hotone's data.

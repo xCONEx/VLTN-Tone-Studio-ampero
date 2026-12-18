@@ -10,13 +10,14 @@ import { ReplaceFile } from "./ReplaceFile";
 import { UploadFiles } from "./UploadFiles";
 import { PORT_RE } from "@/ampero/lib/session.mjs";
 import { useShallow } from "zustand/react/shallow";
-import { useAmpero } from "@/state/ampero";
+import { useAmpero, useAmperoModel } from "@/state/ampero";
 import { usePedalMode, VALETON_ENABLED } from "@/state/pedal-mode";
 
 type Check = { name: string; ok: boolean | null; detail: string; hint?: string };
 
 /** Connection and checks for the Hotone Ampero II: the MIDI port, whether it answers, and what to do when it does not. */
 export function AmperoDevice() {
+  const model = useAmperoModel();
   const s = useAmpero(useShallow((st) => ({ status: st.status, error: st.error, port: st.port, firmware: st.firmware, names: st.names, current: st.current, connect: st.connect })));
   const setMode = usePedalMode((m) => m.setMode);
   const ports = usePorts();
@@ -58,7 +59,12 @@ export function AmperoDevice() {
       </header>
 
       <section className="glass-float rounded-2xl p-5" aria-label="Pedal">
-        <h2 className="text-lg font-semibold">Hotone Ampero II Stomp</h2>
+        <h2 className="text-lg font-semibold">Hotone {model}</h2>
+        {model !== "Ampero II Stomp" && (
+          <p className="mt-2 rounded-lg bg-led-warn/15 px-3 py-2 text-xs text-silkscreen-2" data-testid="untested-pedal">
+            Experimental for the {model}: reading, live knobs, models, scenes, volume and Save are on. Moving blocks, settings, global EQ, IR and NAM files and restoring presets stay off until they are tried on a real one. Make a backup first, and tell us how it went.
+          </p>
+        )}
         <dl className="mt-3 grid grid-cols-[10rem_1fr] gap-y-1.5">
           <dt className="text-silkscreen-3">Port</dt>
           <dd>{s.port || "—"}</dd>

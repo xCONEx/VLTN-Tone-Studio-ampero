@@ -29,6 +29,8 @@ export class AmperoSession {
     this.inflight = 0;
     this.lastRx = 0;
     this.channel = 1;
+    /** Scenes of the patches this pedal has: 3 on the Stomp until a patch says otherwise (5 on the Stage, 4 on the Ampero II) */
+    this.scenes = 3;
     this.closed = false;
     /** Goes up with every patch selection */
     this.selections = 0;
@@ -88,6 +90,14 @@ export class AmperoSession {
   subscribe(listener) {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
+  }
+
+  /**
+   * The Stomp is the pedal these writes were tested on. A Stage or Ampero II has other layouts (global pages, patch images, footswitch
+   * commands), and a wrong message can make it stop answering until it is switched off and on, so these stay closed there.
+   */
+  #stompOnly(what) {
+    if (this.scenes !== 3) throw new AmperoError("not-stomp", `${what} is not available on this pedal yet: it was only tested on the Ampero II Stomp.`);
   }
 
   #alive() {
@@ -195,7 +205,7 @@ export class AmperoSession {
   /** Switch the pedal to scene `scene` (0..2). Live only: nothing is saved. */
   setScene(scene) {
     return this.#fast(async () => {
-      for (const f of frames(encode.scene(scene), OP.SET)) this.output.send(f);
+      for (const f of frames(encode.scene(scene, this.scenes), OP.SET)) this.output.send(f);
     });
   }
 
@@ -211,6 +221,7 @@ export class AmperoSession {
    * Throws when the pedal reports a failure or does not answer. Callers read back what they wrote.
    */
   write(msg, index, gap = 40, timeout = 8000) {
+    this.#stompOnly("Writing a preset, IR or NAM file");
     return this.#exclusive(async () => {
       await this.#quiet(200, 2000);
       const cmd = cmdOf(msg);
@@ -236,6 +247,8 @@ export class AmperoSession {
 
   /** Every global settings group the pedal answers for, as { group: bytes }. Reading changes nothing. */
   globals(groups = GROUP_READS) {
+    // The byte positions of the settings differ on a Stage: showing them would show wrong values
+    if (this.scenes !== 3) return Promise.resolve({});
     return this.#exclusive(async () => {
       const out = {};
       for (const group of groups) {
@@ -252,6 +265,7 @@ export class AmperoSession {
 
   /** Change one global setting, read its group back and check it took. Returns the group's bytes. */
   async setGlobal(addr, value) {
+    this.#stompOnly("Changing a pedal setting");
     const msg = encode.globalSet(addr, value);
     await this.#exclusive(async () => {
       await this.#quiet(100, 1000);
@@ -276,6 +290,7 @@ export class AmperoSession {
 
   /** Change one global EQ value (index -1: the main switch), read it back and check it took. */
   async setEq(index, value) {
+    this.#stompOnly("Changing the global EQ");
     const msg = encode.eqSet(index, value);
     await this.#exclusive(async () => {
       await this.#quiet(100, 1000);
@@ -317,7 +332,9 @@ export class AmperoSession {
       if (wanted && !wanted()) throw new AmperoError("stale", "Another patch was selected.");
       const plain = lzo1xDecompress(await this.#request(encode.queryPatch(idx), CMD.PATCH, 5000));
       // The plain 5072 bytes ride along, so a backup keeps the patch exactly as the pedal sent it.
-      return Object.assign(parsePatch(plain), { raw: plain });
+      const parsed = parsePatch(plain);
+      this.scenes = parsed.scenes;
+      return Object.assign(parsed, { raw: plain });
     });
   }
 
@@ -354,7 +371,7 @@ export class AmperoSession {
   /** The patch volume of `scene`, on the edit buffer only. */
   setVolume(scene, volume) {
     return this.#fast(async () => {
-      for (const f of frames(encode.sceneVolume(scene, volume), OP.SET)) this.output.send(f);
+      for (const f of frames(encode.sceneVolume(scene, volume, this.scenes), OP.SET)) this.output.send(f);
       await new Promise((r) => setTimeout(r, 20));
     });
   }
@@ -368,6 +385,7 @@ export class AmperoSession {
 
   /** The order of the blocks: `order[position]` is the slot id there. Edit buffer only: nothing is saved. */
   setOrder(order) {
+    this.#stompOnly("Moving a block");
     const msg = encode.order(order);
     return this.#fast(async () => {
       for (const f of frames(msg, OP.SET)) this.output.send(f);

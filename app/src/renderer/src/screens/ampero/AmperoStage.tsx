@@ -23,6 +23,7 @@ export function AmperoStage() {
   const select = useAmpero((s) => s.select);
   const scene = useAmpero((s) => s.scene);
   const sceneNames = useAmpero((s) => s.patch?.sceneNames);
+  const sceneCount = useAmpero((s) => s.patch?.scenes ?? 3);
   const setScene = useAmpero((s) => s.setScene);
   const elapsed = useElapsed(stage);
   const list = lists.find((l) => l.id === currentId);
@@ -99,8 +100,8 @@ export function AmperoStage() {
           <ChevronRightIcon className="size-10" aria-hidden />
         </Button>
       </div>
-      <div role="group" aria-label="Scenes" className="mb-4 grid grid-cols-3 gap-4">
-        {[0, 1, 2].map((n) => (
+      <div role="group" aria-label="Scenes" className={cn("mb-4 grid gap-4", sceneCount === 5 ? "grid-cols-5" : sceneCount === 4 ? "grid-cols-4" : "grid-cols-3")}>
+        {Array.from({ length: sceneCount }, (_, n) => n).map((n) => (
           <button key={n} type="button" aria-pressed={scene === n} disabled={!connected} onClick={() => setScene(n)} className={cn("flex h-28 flex-col items-center justify-center rounded-2xl text-4xl font-bold tracking-tight transition disabled:opacity-40", scene === n ? "bg-[var(--accent-stage)] text-black" : "bg-white/8 text-silkscreen-2 hover:bg-white/15")}>
             {sceneNames?.[n]?.trim() || `Scene ${n + 1}`}
             <span className="text-xs font-medium opacity-60">{n + 1}</span>

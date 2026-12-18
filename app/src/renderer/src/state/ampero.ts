@@ -6,6 +6,7 @@ import { planTone, type Recipe } from "@/ampero/tones";
 import { create } from "zustand";
 import { AmperoError, AmperoSession } from "@/ampero/lib/session.mjs";
 import { parsePatch } from "@/ampero/lib/protocol.mjs";
+import { deviceOfScenes } from "@/ampero/lib/stage.mjs";
 import type { Patch } from "@/ampero/lib/protocol.mjs";
 import { allModels, modelByCode } from "@/ampero/catalog";
 import { useAliases } from "@/ampero/names";
@@ -195,8 +196,8 @@ const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const messageOf = (e: unknown) => (e instanceof AmperoError || e instanceof Error ? e.message : String(e));
 
-/** A patch has three scenes; the screens show the third while the pedal is in a fourth or fifth, with editing off */
-const sceneState = (scene: number) => ({ scene: Math.min(scene, 2), sceneLocked: scene > 2 });
+/** A Stomp patch has three scenes; the screens show the third while the pedal is in a fourth or fifth, with editing off. A Stage has five. */
+const sceneState = (scene: number, count = 3) => ({ scene: Math.min(scene, count - 1), sceneLocked: scene > count - 1 });
 
 export const useAmpero = create<AmperoState>((set, get) => {
   const fail = (e: unknown) => set({ status: "error", error: messageOf(e), loading: false, swapping: false });
@@ -215,7 +216,7 @@ export const useAmpero = create<AmperoState>((set, get) => {
     }
     seen.set(idx, patch);
     lastPatchRead = Date.now();
-    set({ patch, ...sceneState(scene), edited: fingerprint(patch) !== baseline, loading: false });
+    set({ patch, ...sceneState(scene, patch.scenes), edited: fingerprint(patch) !== baseline, loading: false });
   };
 
   /** Read the patch the pedal is on and make it the one shown. Dropped when another patch is selected meanwhile. */
@@ -377,7 +378,7 @@ export const useAmpero = create<AmperoState>((set, get) => {
       if (!forcePatch && Date.now() - lastPatchRead < PATCH_EVERY_MS) return;
       const scene = await s.sceneIndex(true);
       if (!wanted()) return;
-      set(sceneState(scene));
+      set(sceneState(scene, get().patch?.scenes));
       const patch = await s.patch(idx, true, wanted);
       lastPatchRead = Date.now();
       if (!wanted() || pending.size || flushing || Date.now() - lastOwnWrite < OWN_WRITE_QUIET_MS) return;
@@ -741,7 +742,7 @@ export const useAmpero = create<AmperoState>((set, get) => {
           } else if (e.type === "program") {
             setTimeout(() => void poll(true), 60);
           } else if (e.type === "scene") {
-            set(sceneState(e.scene));
+            set(sceneState(e.scene, get().patch?.scenes));
             setTimeout(() => void poll(true), 30);
           }
         });
@@ -975,3 +976,6 @@ if (typeof window !== "undefined") {
     session = null;
   });
 }
+
+/** The name of the pedal the patch on screen came from: the Stomp until a patch with more scenes says it is a Stage or an Ampero II */
+export const useAmperoModel = () => useAmpero((s) => (s.patch ? deviceOfScenes(s.patch.scenes)?.name : null) ?? "Ampero II Stomp");

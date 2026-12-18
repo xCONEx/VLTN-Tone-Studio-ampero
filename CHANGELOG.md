@@ -2,6 +2,12 @@
 
 All notable changes to VLTN Tone Studio. Versions match `app/package.json` and the GitHub Releases. The release workflow copies the section of the version it publishes into the release notes.
 
+## [1.1.0-ampero.26] - 2026-12-18
+
+### Added
+- **Ampero II Stage (experimental)**: the app tells a Stage (5 scenes) from a Stomp by the patch it reads, and shows five scene buttons, the right name in the title bar and the Device screen, and a notice. On a Stage these work: reading patches, live knobs, models, scene change, scene volume, block on/off and Save. Moving blocks, pedal settings, global EQ, IR and NAM upload and restoring presets stay closed until someone tries them on a real Stage (a wrong message can make the pedal stop answering). Patch decoding is checked against real Stage images from jpfaria/hotone-ampero-2 (MIT). Ideas and layouts from geppo1988/hompero-studio (MIT).
+- `app/scripts/ampero-capture/footswitch.command`: records the MIDI the pedal sends on footswitch presses (listens only).
+
 ## [1.1.0-ampero.25] - 2026-12-14
 
 ### Added
