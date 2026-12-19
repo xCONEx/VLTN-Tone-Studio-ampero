@@ -6,6 +6,9 @@ import { readControls } from "@/ampero/lib/stage.mjs";
 import { positionName } from "@/ampero/lib/patch.mjs";
 import { useAmpero } from "@/state/ampero";
 
+/** One empty list for every render: a new [] each time makes the selector see a change on every render, and React stops */
+const NO_RULES: Rule[] = [];
+
 const field = "rounded-md border bg-background/60 px-2 py-1";
 
 /**
@@ -14,7 +17,7 @@ const field = "rounded-md border bg-background/60 px-2 py-1";
  * footswitches: the line "Last MIDI message" shows what arrives, so a press can be checked.
  */
 export function FootswitchActions() {
-  const s = useAmpero(useShallow((st) => ({ current: st.current, patch: st.patch, rules: st.current === null ? [] : (st.actionRules[st.current] ?? []), on: st.actionsOn, last: st.lastMidi, learning: st.learning, learned: st.learnedCc, setRules: st.setActionRules, setOn: st.setActionsOn, pedal: st.pedalTriggers, setPedal: st.setPedalTriggers, startLearn: st.startLearn, stopLearn: st.stopLearn })));
+  const s = useAmpero(useShallow((st) => ({ current: st.current, patch: st.patch, rules: st.current === null ? NO_RULES : (st.actionRules[st.current] ?? NO_RULES), on: st.actionsOn, last: st.lastMidi, learning: st.learning, learned: st.learnedCc, setRules: st.setActionRules, setOn: st.setActionsOn, pedal: st.pedalTriggers, setPedal: st.setPedalTriggers, startLearn: st.startLearn, stopLearn: st.stopLearn })));
   const blocks = useMemo(() => (s.patch ? s.patch.order.map((sid, position) => ({ sid, position })).filter(({ sid }) => s.patch!.modules[sid] !== 0xff) : []), [s.patch]);
   const fsList = useMemo(() => (s.patch?.raw ? (readControls(s.patch.raw)?.footswitches ?? []) : []), [s.patch?.raw]);
   if (s.current === null || !s.patch) return null;

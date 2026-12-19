@@ -2,6 +2,11 @@
 
 All notable changes to VLTN Tone Studio. Versions match `app/package.json` and the GitHub Releases. The release workflow copies the section of the version it publishes into the release notes.
 
+## [1.1.0-ampero.30] - 2026-12-19
+
+### Fixed
+- **Black screen when opening *Actions*** (Rig, Ampero, 1.1.0-ampero.28 and .29): the panel asked the store for a new empty list on every draw, so React kept redrawing until it gave up. It now uses one empty list. A test that opens the panel on a simulated pedal covers it.
+
 ## [1.1.0-ampero.29] - 2026-12-18
 
 ### Added
