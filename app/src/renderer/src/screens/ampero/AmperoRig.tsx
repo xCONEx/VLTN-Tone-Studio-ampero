@@ -46,7 +46,6 @@ export function AmperoRig() {
   }, []);
   const [group, setGroup] = useState<ChainGroup>("before");
   const [overview, setOverview] = useState(false);
-  const [chains, setChains] = useState(true);
   const [actions, setActions] = useState(false);
   const notes = useMemo(() => (s.patch ? checkScene(s.patch, s.scene) : []), [s.patch, s.scene]);
   const zoom = useAmperoZoom((z) => z.zoom);
@@ -110,9 +109,6 @@ export function AmperoRig() {
           <button type="button" aria-pressed={actions} onClick={() => setActions(!actions)} className="rounded-pill bg-white/10 px-3 py-1.5 hover:bg-white/20 aria-pressed:bg-white/25">
             Actions
           </button>
-          <button type="button" aria-pressed={chains} onClick={() => setChains(!chains)} className="rounded-pill bg-white/10 px-3 py-1.5 hover:bg-white/20 aria-pressed:bg-white/25">
-            Chains
-          </button>
           <button type="button" aria-pressed={overview} onClick={() => setOverview(!overview)} className="rounded-pill bg-white/10 px-3 py-1.5 hover:bg-white/20 aria-pressed:bg-white/25">
             Overview
           </button>
@@ -140,7 +136,7 @@ export function AmperoRig() {
           ))}
         </ul>
       )}
-      {chains && <ChainDiagram patch={patch} scene={s.scene} onSelect={(position) => { const g = chain.find((c) => c.position === position)?.group; if (g) setGroup(g); }} />}
+      <ChainDiagram patch={patch} scene={s.scene} onSelect={(position) => { const g = chain.find((c) => c.position === position)?.group; if (g) setGroup(g); }} />
       {overview && <PatchOverview patch={patch} scene={s.scene} />}
       {actions && <FootswitchActions />}
       <nav aria-label="Signal chain" aria-busy={s.loading} className="glass-float flex shrink-0 items-center justify-center gap-6 rounded-xl px-6 py-2.5">

@@ -2,6 +2,11 @@
 
 All notable changes to VLTN Tone Studio. Versions match `app/package.json` and the GitHub Releases. The release workflow copies the section of the version it publishes into the release notes.
 
+## [1.1.0-ampero.32] - 2026-12-19
+
+### Changed
+- **Chains view** (Rig, Ampero): about a quarter smaller, with an arrow button at the top right to hide it. Hidden, it becomes a slim bar with the routing sentence and an arrow to show it again; the choice is remembered. The *Chains* button in the header is gone.
+
 ## [1.1.0-ampero.31] - 2026-12-19
 
 ### Added

@@ -1,4 +1,5 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { modelByCode } from "@/ampero/catalog";
 import { MODULE_NAMES, chainOf } from "@/ampero/chain";
 import { displayName, useAliases } from "@/ampero/names";
@@ -60,7 +61,18 @@ function route(...p: [number, number][]): string {
  * The two chains the way the pedal and Hotone's editors draw them: chain A on top, B below, the split and mix nodes on A, and B coming back
  * to the left. The dots under a block say in which scenes it is on. Geometry follows geppo1988/hompero-studio (MIT). Reading only.
  */
+const OPEN_KEY = "ampero-chains-open";
+
 export function ChainDiagram({ patch, scene, onSelect }: { patch: Patch; scene: number; onSelect?: (position: number) => void }) {
+  const [open, setOpen] = useState(() => typeof localStorage === "undefined" || localStorage.getItem(OPEN_KEY) !== "0");
+  const toggle = () => {
+    setOpen(!open);
+    try {
+      localStorage.setItem(OPEN_KEY, open ? "0" : "1");
+    } catch {
+      /* the choice stays for this session */
+    }
+  };
   const aliases = useAliases((s) => s.all);
   const routing = useMemo(() => (patch.raw ? readRouting(patch.raw) : null), [patch.raw]);
   const blocks = useMemo(() => chainOf(patch), [patch.order, patch.modules, patch.codes]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -113,9 +125,23 @@ export function ChainDiagram({ patch, scene, onSelect }: { patch: Patch; scene: 
       </text>
     </g>
   );
+  const toggleButton = (
+    <button type="button" onClick={toggle} aria-expanded={open} aria-label={open ? "Hide the chains" : "Show the chains"} title={open ? "Hide the chains" : "Show the chains"} className="grid size-7 shrink-0 place-items-center rounded-full bg-white/10 text-silkscreen-2 hover:bg-white/20">
+      {open ? <ChevronUpIcon className="size-4" aria-hidden /> : <ChevronDownIcon className="size-4" aria-hidden />}
+    </button>
+  );
+  if (!open)
+    return (
+      <section aria-label="Chains" data-testid="chain-diagram" className="glass-float flex shrink-0 items-center gap-3 rounded-xl px-4 py-1.5 text-xs text-silkscreen-2">
+        <span className="font-medium">Chains</span>
+        <span className="min-w-0 flex-1 truncate text-silkscreen-3">{describeRouting(routing)}</span>
+        {toggleButton}
+      </section>
+    );
   return (
-    <section aria-label="Chains" data-testid="chain-diagram" className="glass-float shrink-0 overflow-x-auto rounded-xl px-3 py-2">
-      <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label="Signal chain" className="mx-auto block max-h-72 w-full min-w-[640px]">
+    <section aria-label="Chains" data-testid="chain-diagram" className="glass-float relative shrink-0 overflow-x-auto rounded-xl px-3 py-1.5">
+      <div className="absolute top-2 right-2 z-10">{toggleButton}</div>
+      <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label="Signal chain" className="mx-auto block max-h-52 w-full min-w-[520px]">
         {wires.map((w, i) => (
           <g key={i} opacity={w.used ? 1 : 0.3}>
             <path d={w.d} fill="none" stroke="#6b717d" strokeWidth={3} strokeLinecap="round" />
