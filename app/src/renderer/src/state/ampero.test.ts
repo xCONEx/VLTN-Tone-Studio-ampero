@@ -127,6 +127,7 @@ describe("Ampero store", { timeout: 20000 }, () => {
     };
     announce(was.map((v, i) => (i === sid ? 1 - v : v)));
     expect(knob()).toBeCloseTo(Math.min(100, start + 5), 3);
+    expect(store.getState().lastPedal).toMatch(/footswitch 1 stepped on/);
   });
 
   it("sends the editor's greeting once when listening to the pedal's footswitches is turned on", async () => {

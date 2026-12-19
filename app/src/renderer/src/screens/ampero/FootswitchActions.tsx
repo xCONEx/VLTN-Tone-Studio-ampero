@@ -17,7 +17,7 @@ const field = "rounded-md border bg-background/60 px-2 py-1";
  * footswitches: the line "Last MIDI message" shows what arrives, so a press can be checked.
  */
 export function FootswitchActions() {
-  const s = useAmpero(useShallow((st) => ({ current: st.current, patch: st.patch, rules: st.current === null ? NO_RULES : (st.actionRules[st.current] ?? NO_RULES), on: st.actionsOn, last: st.lastMidi, learning: st.learning, learned: st.learnedCc, setRules: st.setActionRules, setOn: st.setActionsOn, pedal: st.pedalTriggers, setPedal: st.setPedalTriggers, startLearn: st.startLearn, stopLearn: st.stopLearn })));
+  const s = useAmpero(useShallow((st) => ({ current: st.current, patch: st.patch, rules: st.current === null ? NO_RULES : (st.actionRules[st.current] ?? NO_RULES), on: st.actionsOn, last: st.lastMidi, learning: st.learning, learned: st.learnedCc, setRules: st.setActionRules, setOn: st.setActionsOn, pedal: st.pedalTriggers, setPedal: st.setPedalTriggers, lastPedal: st.lastPedal, startLearn: st.startLearn, stopLearn: st.stopLearn })));
   const blocks = useMemo(() => (s.patch ? s.patch.order.map((sid, position) => ({ sid, position })).filter(({ sid }) => s.patch!.modules[sid] !== 0xff) : []), [s.patch]);
   const fsList = useMemo(() => (s.patch?.raw ? (readControls(s.patch.raw)?.footswitches ?? []) : []), [s.patch?.raw]);
   if (s.current === null || !s.patch) return null;
@@ -43,6 +43,11 @@ export function FootswitchActions() {
           <input type="checkbox" checked={s.pedal} onChange={(e) => s.setPedal(e.target.checked)} /> Listen to the pedal's footswitches
         </label>
         <span className="text-silkscreen-3">Last MIDI message: {s.last ?? "none yet"}</span>
+        {s.pedal && (
+          <span className="basis-full text-silkscreen-2" data-testid="pedal-note">
+            Pedal: {s.lastPedal ?? "waiting for a footswitch…"}
+          </span>
+        )}
         <button type="button" onClick={() => set([...s.rules, newRule()])} className="ml-auto rounded-pill bg-white/10 px-3 py-1.5 hover:bg-white/20">
           Add action
         </button>

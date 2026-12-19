@@ -19,3 +19,18 @@ export interface Controls {
   exp: { targets: { pos: number; param: number }[] }[];
 }
 export function readControls(p: Uint8Array): Controls | null;
+export interface RoutingIo {
+  out: boolean;
+  chain: 0 | 1;
+  source: number;
+  a: number;
+  b: number;
+}
+export interface Routing {
+  split: number | null;
+  mix: number | null;
+  in: [RoutingIo, RoutingIo];
+  out: [RoutingIo, RoutingIo];
+  serial: boolean;
+}
+export function readRouting(p: Uint8Array): Routing | null;

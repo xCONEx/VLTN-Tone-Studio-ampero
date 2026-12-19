@@ -2,6 +2,15 @@
 
 All notable changes to VLTN Tone Studio. Versions match `app/package.json` and the GitHub Releases. The release workflow copies the section of the version it publishes into the release notes.
 
+## [1.1.0-ampero.31] - 2026-12-19
+
+### Added
+- **Chains view** (Rig, *Chains*, on by default, Ampero): the two chains drawn the way the pedal and Hotone's editors draw them. A on top, B below, split and mix nodes, IN and OUT with their sources, a dot per scene under each block, and one sentence that says the routing. Clicking a block takes the board to its group. Works for the Stomp and the Stage. Geometry from geppo1988/hompero-studio (MIT).
+
+### Fixed
+- **Help on knobs did not show**: the browser's own tooltip does not appear reliably in the app. Knobs and model names now use the app's own help bubble.
+- **Pedal footswitch trigger gave no sign of life**: the Actions panel now says what the pedal announced and why a press did or did not count (the greeting was sent, which block changed, whether a footswitch of the patch holds it).
+
 ## [1.1.0-ampero.30] - 2026-12-19
 
 ### Fixed

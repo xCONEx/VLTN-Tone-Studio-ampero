@@ -133,3 +133,25 @@ export function readControls(p) {
     exp: Array.from({ length: pedals }, (_, e) => ({ targets: Array.from({ length: 4 }, (_, t) => ({ pos: ex[2 + e * 4 + t] ?? 255, param: ex[2 + targets + e * 4 + t] ?? 255 })) })),
   };
 }
+
+/**
+ * How the two chains are wired (section 6): where each chain takes its signal from and sends it to, and the split and mix nodes.
+ * Sources: inputs 0 Input, 1 FX RTN, 2-4 USB, 5 Chain A, 6 None; outputs 0 All, 1 FX SND, 2 Chain B, 3 None, 4 Unbalanced, 5 Balanced and phones.
+ * `split` and `mix` are the A position the node sits before (0-5, 6 = after A6) or null. Layout from geppo1988/hompero-studio (MIT).
+ */
+export function readRouting(p) {
+  const s = sections(p).get(6);
+  if (!s || s[1] < 540) return null;
+  const rt = p.subarray(s[0], s[0] + s[1]);
+  const d = new DataView(p.buffer, p.byteOffset + s[0], s[1]);
+  const io = (out, chain) => {
+    const source = d.getInt16((out ? 4 : 0) + 2 * chain, true);
+    const known = source >= 0 && source < 7;
+    const base = (out ? 232 : 8) + 4 * (chain * 28 + (known ? source : 0) * 4);
+    return { out, chain, source, a: known ? d.getFloat32(base, true) : NaN, b: known ? d.getFloat32(base + 4, true) : NaN };
+  };
+  const node = (v) => (v <= 6 ? v : null);
+  const routing = { split: node(rt[456]), mix: node(rt[457]), in: [io(false, 0), io(false, 1)], out: [io(true, 0), io(true, 1)] };
+  routing.serial = routing.mix === null && routing.in[1].source === 5;
+  return routing;
+}

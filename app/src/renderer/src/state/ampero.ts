@@ -7,6 +7,7 @@ import { create } from "zustand";
 import { AmperoError, AmperoSession } from "@/ampero/lib/session.mjs";
 import { parsePatch } from "@/ampero/lib/protocol.mjs";
 import { deviceOfScenes, readControls } from "@/ampero/lib/stage.mjs";
+import { positionName } from "@/ampero/lib/patch.mjs";
 import { GestureDetector, PEDAL_KEY, nextValue, pressedFootswitches, ruleApplies, triggerKey, type Gesture, type Rule } from "@/ampero/actions";
 import type { Patch } from "@/ampero/lib/protocol.mjs";
 import { allModels, modelByCode } from "@/ampero/catalog";
@@ -161,6 +162,9 @@ export interface AmperoState {
   setActionsOn(on: boolean): void;
   /** Listen to the pedal's own footswitches (sends the editor's greeting so the pedal announces them) */
   pedalTriggers: boolean;
+  /** What the pedal last announced about its footswitches, in words, and whether the greeting was sent: to see why a press did or did not count */
+  lastPedal: string | null;
+  pedalGreeted: boolean;
   setPedalTriggers(on: boolean): void;
   startLearn(): void;
   stopLearn(): void;
@@ -528,16 +532,35 @@ export const useAmpero = create<AmperoState>((set, get) => {
    * The pedal announced new block states: a footswitch of the patch whose blocks changed was stepped on. Only the scene being played counts,
    * and not what the app itself just wrote. The announcement says nothing about holding or letting go, so each one is a press and a release.
    */
+  const greetPedal = (s: AmperoSession) => {
+    set({ lastPedal: "Greeting sent. Step on a footswitch that switches blocks." });
+    s.greet().then(() => session === s && set({ pedalGreeted: true }), failFor(s));
+  };
   const onPedalBlocks = (scene: number, states: number[]) => {
     const { pedalTriggers, patch, scene: now } = get();
-    if (!patch || scene !== now || scene >= patch.scenes) return;
+    if (!patch) return;
+    if (scene !== now || scene >= patch.scenes) {
+      set({ lastPedal: `Pedal announced blocks of scene ${scene + 1}, but scene ${now + 1} is on screen: ignored.` });
+      return;
+    }
     const before = patch.onoff[scene]!;
+    const changed = patch.order.flatMap((slot, position) => (patch.modules[slot] !== 0xff && (before[slot] ?? 0) !== (states[slot] ?? 0) ? [`${positionName(position)} ${states[slot] ? "on" : "off"}`] : []));
     if (Date.now() - lastOwnWrite < 500) {
+      set({ lastPedal: `Pedal announced ${changed.join(", ") || "no change"} right after a write of the app: counted as an echo.` });
       markEdited({ ...patch, onoff: patch.onoff.map((row, i) => (i === scene ? states : row)) });
       return;
     }
     const controls = patch.raw ? readControls(patch.raw) : null;
     const pressed = pedalTriggers && controls ? pressedFootswitches(before, states, patch.order, controls.footswitches.map((f) => f.positions), (slot) => patch.modules[slot] !== 0xff) : [];
+    set({
+      lastPedal: !changed.length
+        ? "Pedal announced its blocks: nothing changed."
+        : !pedalTriggers
+          ? `Pedal announced ${changed.join(", ")}. Listening is off.`
+          : pressed.length
+            ? `Pedal announced ${changed.join(", ")}: footswitch ${pressed.map((f) => f + 1).join(", ")} stepped on.`
+            : `Pedal announced ${changed.join(", ")}, but no footswitch of this patch is set to switch that block: nothing runs. Give a footswitch the function "Effect slots" with that block.`,
+    });
     markEdited({ ...patch, onoff: patch.onoff.map((row, i) => (i === scene ? states : row)) });
     for (const fs of pressed) {
       detector.input(PEDAL_KEY + fs, 127);
@@ -587,6 +610,8 @@ export const useAmpero = create<AmperoState>((set, get) => {
     actionRules: loadRules(),
     actionsOn: true,
     pedalTriggers: localStorage.getItem(PEDAL_TRIGGERS_KEY) === "1",
+    lastPedal: null,
+    pedalGreeted: false,
     setPedalTriggers(on) {
       set({ pedalTriggers: on });
       try {
@@ -594,7 +619,7 @@ export const useAmpero = create<AmperoState>((set, get) => {
       } catch {
         /* the choice stays for this session */
       }
-      if (on && session && get().status === "ready") session.greet().catch(failFor(session));
+      if (on && session && get().status === "ready") greetPedal(session);
     },
     lastMidi: null,
     learning: false,
@@ -895,7 +920,7 @@ export const useAmpero = create<AmperoState>((set, get) => {
         set({ names: await s.names(true), summaries: loadCache() });
         await load(s, idx, { keep: unsaved === idx });
         set({ status: "ready", pedalTuner: false });
-        if (get().pedalTriggers) s.greet().catch(failFor(s));
+        if (get().pedalTriggers) greetPedal(s);
         // Names of the loaded IRs and NAM models, after the screens are up. Without an answer the catalog names stay.
         void s.userNames().then((names) => session === s && useAliases.getState().fromPedal(names)).catch(() => {});
         s.subscribe((e) => {
