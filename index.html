@@ -28,6 +28,7 @@
 <header class="top">
   <a class="brand" href="#inicio"><span class="mark" aria-hidden="true"></span>HTN Tone Studio</a>
   <nav aria-label="Seções">
+    <a href="#novidades">Novidades</a>
     <a href="#comparar">Comparar</a>
     <a href="#pedais">Pedais</a>
     <a href="#telas">Telas</a>
@@ -42,7 +43,7 @@
   <div class="beams" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="hero-txt">
     <h1><span>Seu timbre,</span><span>na <em>tela grande.</em></span></h1>
-    <p>Edite os presets da Hotone Ampero II Stomp no computador. Gire os knobs, mude a ordem dos pedais, monte as cenas e leve a setlist para o palco.</p>
+    <p>Edite os presets da Hotone Ampero II Stomp no computador (Stage em teste). Gire os knobs, mude a ordem dos pedais, monte as cenas e leve a setlist para o palco.</p>
     <div class="actions">
       <a class="btn" href="#baixar">Baixar para Mac e Windows</a>
       <a class="btn ghost" href="#pedais">Pisar nos pedais</a>
@@ -57,6 +58,18 @@
 
 <div class="marquee" aria-hidden="true"><div class="track" id="marquee"></div></div>
 
+<section class="safe" id="novidades">
+  <h2>O que chegou na versão .32.</h2>
+  <div class="rules">
+    <div><h3>Cadeias desenhadas</h3><p>As cadeias A e B com split, mix, entradas, saídas e um ponto por cena em cada bloco. Dá para esconder com um clique.</p></div>
+    <div><h3>Ações no footswitch</h3><p>Uma pisada soma, subtrai, muda em % ou volta o knob ao original, sem passar do limite. Por controlador MIDI ou pelo footswitch da pedal (experimental).</p></div>
+    <div><h3>Desfazer e refazer</h3><p>Knobs, volume do patch e liga/desliga de blocos, pelos botões ou Ctrl/Cmd+Z.</p></div>
+    <div><h3>Visão geral do patch</h3><p>Blocos por cena, footswitches, quick knobs e expressão em uma página, com avisos como cabeçote sem caixa ou volume em zero.</p></div>
+    <div><h3>Ajuda nos knobs</h3><p>Passe o mouse para saber o que o knob faz. Nos modelos: como soam, em que equipamento se inspiram e uma dica.</p></div>
+    <div><h3>Ampero II Stage</h3><p>Experimental e ainda sem teste na pedal: ler patches, knobs, modelos, 5 cenas, ligar blocos e salvar.</p></div>
+  </div>
+</section>
+
 <section class="vs" id="comparar">
   <div class="vs-box">
     <div class="vs-head">
@@ -68,8 +81,11 @@
       <div class="vs-card htn">
         <span class="vs-tag">Exclusivo</span>
         <h3>Só no HTN</h3>
-        <p class="vs-count">10 recursos exclusivos</p>
+        <p class="vs-count">13 recursos exclusivos</p>
         <ul>
+          <li>Ações no footswitch (experimental)</li>
+          <li>Visão geral e avisos do patch</li>
+          <li>Ajuda nos knobs e modelos</li>
           <li>Encontrar IR e NAM pelo nome</li>
           <li>Mover IR/NAM e atualizar patches</li>
           <li>Busca de patch por amp, IR ou NAM</li>
@@ -85,24 +101,24 @@
       <div class="vs-card both">
         <span class="vs-tag">Compartilhado</span>
         <h3>Nos dois</h3>
-        <p class="vs-count">5 recursos em comum</p>
+        <p class="vs-count">6 recursos em comum</p>
         <ul>
           <li>Knobs, blocos e cenas</li>
           <li>Footswitches e roteamento</li>
           <li>EQ global e MIDI</li>
           <li>Backup e arquivos <code>.prst</code></li>
           <li>Enviar IR e NAM</li>
+          <li>Desfazer e refazer</li>
         </ul>
       </div>
       <div class="vs-card official">
         <span class="vs-tag">Exclusivo</span>
         <h3>Só no oficial</h3>
-        <p class="vs-count">5 recursos exclusivos</p>
+        <p class="vs-count">4 recursos exclusivos</p>
         <ul>
           <li>Nuvem de presets</li>
           <li>Gerenciar Sound Clone</li>
           <li>Apagar IR</li>
-          <li>Desfazer e refazer</li>
           <li>Firmware e reset de fábrica</li>
         </ul>
       </div>
@@ -233,11 +249,11 @@
 <section class="get" id="baixar">
   <div class="bot mini" data-bot="working" aria-hidden="true"></div>
   <h2>Plugue o USB e toque.</h2>
-  <p>Versão 1.1.0-ampero.25, beta. Feche o editor oficial da Hotone antes de abrir.</p>
+  <p>Versão 1.1.0-ampero.32, beta, no Mac com chip Apple. Mac Intel e Windows seguem na .25, sem as novidades. Feche o editor oficial da Hotone antes de abrir.</p>
   <div class="downloads">
-    <a href="https://github.com/xCONEx/VLTN-Tone-Studio-ampero/releases/download/v1.1.0-ampero.25/htn-tone-studio-1.1.0-ampero.25-arm64.dmg"><b>Mac com chip Apple</b><span>arm64.dmg</span></a>
-    <a href="https://github.com/xCONEx/VLTN-Tone-Studio-ampero/releases/download/v1.1.0-ampero.25/htn-tone-studio-1.1.0-ampero.25-x64.dmg"><b>Mac Intel</b><span>x64.dmg</span></a>
-    <a href="https://github.com/xCONEx/VLTN-Tone-Studio-ampero/releases/download/v1.1.0-ampero.25/htn-tone-studio-1.1.0-ampero.25-x64.exe"><b>Windows</b><span>.exe, ainda não testado</span></a>
+    <a href="https://github.com/xCONEx/VLTN-Tone-Studio-ampero/releases/download/v1.1.0-ampero.32/htn-tone-studio-1.1.0-ampero.32-arm64.dmg"><b>Mac com chip Apple</b><span>versão .32, arm64.dmg</span></a>
+    <a href="https://github.com/xCONEx/VLTN-Tone-Studio-ampero/releases/download/v1.1.0-ampero.25/htn-tone-studio-1.1.0-ampero.25-x64.dmg"><b>Mac Intel</b><span>versão .25, x64.dmg</span></a>
+    <a href="https://github.com/xCONEx/VLTN-Tone-Studio-ampero/releases/download/v1.1.0-ampero.25/htn-tone-studio-1.1.0-ampero.25-x64.exe"><b>Windows</b><span>versão .25, .exe, ainda não testado</span></a>
   </div>
   <p class="fine">No Mac, na primeira vez: Ajustes do Sistema › Privacidade e Segurança › Abrir Mesmo Assim.</p>
 </section>
@@ -246,7 +262,7 @@
 <footer>
   <p>Projeto independente, sem vínculo ou endosso da Hotone. “Hotone” e “Ampero” são marcas da Changsha Hotone Audio Co., Ltd.</p>
   <p>Nomes e imagens dos efeitos são da <a href="https://www.hotone.com">Hotone</a>, criadora da Ampero II e do editor oficial, e são usados aqui só para identificar os efeitos da pedal.</p>
-  <p>Baseado no VLTN Tone Studio (GPL-3.0). Mascote com open-bot-avatar (MIT).</p>
+  <p>Baseado no VLTN Tone Studio (GPL-3.0). Mascote com open-bot-avatar (MIT). Textos dos modelos, desenho das cadeias e ideias para a Stage de geppo1988/hompero-studio (MIT).</p>
 </footer>
 
 <script src="app.js"></script>
